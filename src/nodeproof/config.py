@@ -1,0 +1,72 @@
+"""Reads ``nodeproof.toml`` and loads the user's graph factory."""
+
+from __future__ import annotations
+
+import importlib
+import re
+import sys
+import tomllib
+from pathlib import Path
+from typing import cast
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+
+from nodeproof.capture.redact import Redactor
+from nodeproof.errors import NodeproofError
+from nodeproof.session import GraphFactory
+
+FILE_NAME = "nodeproof.toml"
+
+
+class RedactConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    fields: list[str] = Field(default_factory=list)
+    patterns: list[str] = Field(default_factory=list)
+
+    @field_validator("patterns")
+    @classmethod
+    def _compiles(cls, patterns: list[str]) -> list[str]:
+        for pattern in patterns:
+            try:
+                re.compile(pattern)
+            except re.error as error:
+                raise ValueError(f"{pattern!r} is not a valid pattern: {error}") from error
+        return patterns
+
+
+class Config(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    graph: str | None = None
+    redact: RedactConfig = Field(default_factory=RedactConfig)
+
+    def new_redactor(self) -> Redactor:
+        return Redactor(self.redact.fields, self.redact.patterns)
+
+
+def load_config(root: Path) -> Config:
+    path = root / FILE_NAME
+    if not path.is_file():
+        return Config()
+    try:
+        return Config.model_validate(tomllib.loads(path.read_text(encoding="utf-8")))
+    except (tomllib.TOMLDecodeError, ValidationError) as error:
+        raise NodeproofError(f"{FILE_NAME} is not valid: {error}") from error
+
+
+def load_factory(entrypoint: str, root: Path) -> GraphFactory:
+    """Import ``module:function`` from the project folder."""
+    module_name, _, name = entrypoint.partition(":")
+    if not module_name or not name:
+        raise NodeproofError(f"{entrypoint!r} should look like package.module:build_graph")
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
+    try:
+        module = importlib.import_module(module_name)
+    except ModuleNotFoundError as error:
+        raise NodeproofError(f"Cannot import {module_name}: {error}") from error
+    factory = getattr(module, name, None)
+    if not callable(factory):
+        raise NodeproofError(f"{module_name} has no function named {name}")
+    return cast(GraphFactory, factory)

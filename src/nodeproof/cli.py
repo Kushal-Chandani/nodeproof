@@ -2,14 +2,21 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any, NoReturn
 
 import typer
 
 from nodeproof import __version__
+from nodeproof.capture.recorder import capture_run
+from nodeproof.capture.store import RunStore
+from nodeproof.config import load_config, load_factory
 from nodeproof.demo.cases import Case, case_ids, load_case, write_agent
 from nodeproof.demo.runner import differences, run_case
+from nodeproof.errors import NodeproofError
+from nodeproof.models import RunRecord
+from nodeproof.replay.engine import replay_run
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 
@@ -22,6 +29,98 @@ def main(
     if version:
         typer.echo(f"nodeproof {__version__}")
         raise typer.Exit
+
+
+@app.command()
+def capture(
+    input_file: Annotated[Path, typer.Option("--input", help="JSON file with the graph input.")],
+    graph: Annotated[
+        str | None, typer.Argument(help="module:function that returns an uncompiled StateGraph.")
+    ] = None,
+    resume: Annotated[
+        list[Path] | None,
+        typer.Option(help="JSON file with the answer to an interrupt. Repeat for more."),
+    ] = None,
+) -> None:
+    """Run the graph for real, with its real models and tools, and save a redacted recording."""
+    root = Path.cwd()
+    try:
+        config = load_config(root)
+        entrypoint = graph or config.graph
+        if entrypoint is None:
+            raise NodeproofError("Name the graph as module:function, or set it in nodeproof.toml")
+        trace = capture_run(
+            load_factory(entrypoint, root),
+            _read_json(input_file),
+            resumes=[_read_json(p) for p in resume or []],
+            entrypoint=entrypoint,
+            store=RunStore(root),
+            new_redactor=config.new_redactor,
+            root=root,
+        )
+    except NodeproofError as error:
+        _stop(error)
+    typer.echo(f"Saved run {trace.run_id}")
+    _print_record(trace.record)
+    found = ", ".join(f"{n} {kind.lower()}" for kind, n in trace.redactions.items())
+    typer.echo(f"  redacted: {found or 'nothing found'} (best effort, check before sharing)")
+    if trace.replay_problems:
+        typer.echo("  replay:   does NOT match, so this run cannot be used for a test:")
+        for problem in trace.replay_problems:
+            typer.echo(f"            - {problem}")
+        raise typer.Exit(1)
+    typer.echo("  replay:   matches the recording, offline")
+
+
+@app.command()
+def verify(
+    run_id: Annotated[str, typer.Argument(help="The run to replay.")],
+    allow_tool: Annotated[
+        list[str] | None,
+        typer.Option(help="Run this tool for real instead of using its recording. Repeatable."),
+    ] = None,
+) -> None:
+    """Replay a saved run offline and check that the outcome is the same."""
+    root = Path.cwd()
+    try:
+        trace = RunStore(root).load(run_id)
+        factory = load_factory(trace.entrypoint, root)
+        result = replay_run(
+            trace,
+            factory,
+            allow_tools=frozenset(allow_tool or []),
+            root=root,
+            new_redactor=load_config(root).new_redactor,
+        )
+    except NodeproofError as error:
+        _stop(error)
+    _print_record(result.record)
+    live = sum(c.origin == "live" for c in result.record.calls)
+    typer.echo(f"  calls:    {len(result.record.calls) - live} from the recording, {live} real")
+    for difference in result.differences:
+        typer.echo(f"  - {difference}")
+    typer.echo("Outcome differs" if result.differences else "Same outcome as the recording")
+    if result.differences:
+        raise typer.Exit(1)
+
+
+def _read_json(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as error:
+        raise NodeproofError(f"Cannot read {path} as JSON: {error}") from error
+
+
+def _stop(error: NodeproofError) -> NoReturn:
+    typer.echo(f"{type(error).__name__}: {error}", err=True)
+    raise typer.Exit(2) from error
+
+
+def _print_record(record: RunRecord) -> None:
+    typer.echo(f"  outcome:  {record.status}")
+    typer.echo(f"  path:     {' -> '.join(e.node for e in record.executions)}")
+    if record.error:
+        typer.echo(f"  error:    {record.error.type.split(':')[-1]}: {record.error.message}")
 
 
 @app.command()
@@ -48,7 +147,11 @@ def demo(
             package = write_agent(export, [] if fixed else cases[0].edits)
         except FileExistsError as error:
             raise typer.BadParameter(f"{error.filename} already exists") from error
-        typer.echo(f"Wrote {package}")
+        scenario = cases[0].scenario
+        _write_json(export / "input.json", scenario.input)
+        if scenario.approval is not None:
+            _write_json(export / "resume.json", scenario.approval)
+        typer.echo(f"Wrote {package} and its input")
         return
 
     failed = sum(
@@ -57,6 +160,10 @@ def demo(
     typer.echo(f"{len(cases) - failed} correct, {failed} wrong (scripted model, offline)")
     if failed:
         raise typer.Exit(1)
+
+
+def _write_json(path: Path, data: Any) -> None:
+    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
 def _run_and_print(case: Case, *, fixed: bool, detail: bool) -> bool:
