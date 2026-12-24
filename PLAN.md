@@ -156,4 +156,4 @@ uv run mypy src
 
 Offline tests run with `GEMINI_API_KEY` unset and the network guard on. The final end-to-end check is `nodeproof demo`: capture, mark, diagnose, generate, verify, then a dry-run PR, all offline using recorded Gemini replies, clearly labelled as recorded.
 
-The APIs above were read from current docs and the pinned wheels' source. **No nodeproof code has been run yet**; the node-wrapping approach is confirmed or replaced at the start of Phase 2, and I will tell you which.
+**Phase 2 result:** wrapping `StateGraph.nodes` and `StateGraph.branches` works on LangGraph 1.3.6. Tested: same results as an unwrapped graph, and forking from a copied SQLite checkpoint with one node overridden, for ordinary, parallel, subgraph and `Command` nodes. `verify RUN_ID` replays a saved run; Phase 4 extends it to generated tests.
