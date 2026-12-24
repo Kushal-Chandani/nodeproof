@@ -1,0 +1,29 @@
+{
+  "id": "c03",
+  "scenario": {
+    "input": {
+      "ticket_id": "T-003",
+      "customer_id": "CUST-1",
+      "message": "I want a refund for ORD-1001. It arrived broken.",
+      "today": "2026-03-10"
+    },
+    "approval": null,
+    "expected": {
+      "resolution": "refunded",
+      "refunds": [
+        {
+          "order_id": "ORD-1001",
+          "amount_cents": 4000
+        }
+      ],
+      "approvals_requested": 0
+    }
+  },
+  "edits": [
+    {
+      "file": "nodes.py",
+      "old": "                \"currency\": record[\"currency\"],\n",
+      "new": ""
+    }
+  ]
+}

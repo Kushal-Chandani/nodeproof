@@ -1,0 +1,34 @@
+{
+  "id": "c09",
+  "scenario": {
+    "input": {
+      "ticket_id": "T-009",
+      "customer_id": "CUST-1",
+      "message": "ORD-1001 is great, thank you. Please refund ORD-1002, it is too small.",
+      "today": "2026-03-10"
+    },
+    "approval": null,
+    "expected": {
+      "resolution": "refunded",
+      "refunds": [
+        {
+          "order_id": "ORD-1002",
+          "amount_cents": 2500
+        }
+      ],
+      "approvals_requested": 0
+    }
+  },
+  "edits": [
+    {
+      "file": "nodes.py",
+      "old": "    asked = re.search(r\"(?:refund|money back)\\b[^.?!]*?(ORD-\\d+)\", message, re.IGNORECASE)\n    if asked:\n        return asked.group(1)\n",
+      "new": ""
+    },
+    {
+      "file": "nodes.py",
+      "old": "\"\"\"Return the order the customer wants refunded, or the first one mentioned.\"\"\"",
+      "new": "\"\"\"Return the order id from the message.\"\"\""
+    }
+  ]
+}

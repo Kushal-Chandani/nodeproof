@@ -1,0 +1,26 @@
+{
+  "id": "c08",
+  "scenario": {
+    "input": {
+      "ticket_id": "T-008",
+      "customer_id": "CUST-2",
+      "message": "Refund ORD-2001 please.",
+      "today": "2026-03-10"
+    },
+    "approval": {
+      "approved": false
+    },
+    "expected": {
+      "resolution": "approval_rejected",
+      "refunds": [],
+      "approvals_requested": 1
+    }
+  },
+  "edits": [
+    {
+      "file": "graph.py",
+      "old": "state[\"approval\"][\"approved\"]",
+      "new": "state.get(\"approval\")"
+    }
+  ]
+}
