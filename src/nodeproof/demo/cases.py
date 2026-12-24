@@ -69,6 +69,11 @@ def load_case(case_id: str) -> Case:
     return Case.model_validate_json(path.read_text(encoding="utf-8"))
 
 
+def policy() -> str:
+    """What the correct agent is supposed to do, in business terms."""
+    return (resources.files("nodeproof.demo") / "policy.txt").read_text(encoding="utf-8")
+
+
 def write_agent(target: Path, edits: list[Edit]) -> Path:
     """Write the agent source to ``target/refund_agent``, applying each edit exactly once."""
     source = resources.files("nodeproof.demo") / AGENT_PACKAGE

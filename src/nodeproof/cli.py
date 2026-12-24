@@ -10,13 +10,23 @@ import typer
 
 from nodeproof import __version__
 from nodeproof.capture.recorder import capture_run
-from nodeproof.capture.store import RunStore
-from nodeproof.config import load_config, load_factory
-from nodeproof.demo.cases import Case, case_ids, load_case, write_agent
+from nodeproof.capture.store import JUDGEMENT, LABEL, RunStore
+from nodeproof.config import FILE_NAME, gemini_api_key, load_config, load_factory
+from nodeproof.demo.cases import Case, case_ids, load_case, policy, write_agent
 from nodeproof.demo.runner import differences, run_case
 from nodeproof.errors import NodeproofError
+from nodeproof.llm.base import CallBudget
+from nodeproof.llm.gemini import GeminiClient
 from nodeproof.models import RunRecord
 from nodeproof.replay.engine import replay_run
+from nodeproof.signals.judge import judge_run
+from nodeproof.signals.labels import (
+    FailureSignal,
+    HumanLabel,
+    Judgement,
+    collect_signals,
+    make_label,
+)
 
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 
@@ -120,7 +130,83 @@ def _print_record(record: RunRecord) -> None:
     typer.echo(f"  outcome:  {record.status}")
     typer.echo(f"  path:     {' -> '.join(e.node for e in record.executions)}")
     if record.error:
-        typer.echo(f"  error:    {record.error.type.split(':')[-1]}: {record.error.message}")
+        typer.echo(
+            f"  error:    {_safe(record.error.type.split(':')[-1])}: {_safe(record.error.message)}"
+        )
+
+
+@app.command()
+def mark(
+    run_id: Annotated[str, typer.Argument(help="The run to label.")],
+    note: Annotated[
+        str | None, typer.Option(help="What should have happened. Needed to mark a failure.")
+    ] = None,
+    ok: Annotated[bool, typer.Option("--ok", help="Mark the run as correct.")] = False,
+    replace: Annotated[bool, typer.Option("--replace", help="Replace an earlier label.")] = False,
+) -> None:
+    """Record your own verdict on a run. This also confirms or overrules the judge."""
+    root = Path.cwd()
+    store = RunStore(root)
+    try:
+        trace = store.load(run_id)
+        if store.read_note(run_id, LABEL, HumanLabel) and not replace:
+            raise NodeproofError("This run already has a label. Use --replace to change it")
+        label = make_label(ok=ok, note=note, redactor=load_config(root).new_redactor())
+        store.write_note(run_id, LABEL, label)
+        judgement = store.read_note(run_id, JUDGEMENT, Judgement)
+    except NodeproofError as error:
+        _stop(error)
+    typer.echo(f"Marked {run_id} as {label.verdict}")
+    _print_signals(collect_signals(trace, label, judgement))
+
+
+@app.command()
+def judge(run_id: Annotated[str, typer.Argument(help="The run to judge.")]) -> None:
+    """Ask Gemini whether a run went wrong. Its answer is a suggestion until you confirm it."""
+    root = Path.cwd()
+    store = RunStore(root)
+    try:
+        trace = store.load(run_id)
+        config = load_config(root)
+        client = GeminiClient(gemini_api_key(root), config.model, budget=CallBudget(5))
+        typer.echo(
+            f"Sending the redacted trace to {config.model}. "
+            "On Gemini's free tier, Google may use it to improve its products.",
+            err=True,
+        )
+        judgement = judge_run(trace, client, config.description)
+        store.write_note(run_id, JUDGEMENT, judgement)
+        label = store.read_note(run_id, LABEL, HumanLabel)
+    except NodeproofError as error:
+        _stop(error)
+    typer.echo(f"Suggestion: {judgement.verdict} ({judgement.model})")
+    typer.echo(f"  reason:   {_safe(judgement.reason)}")
+    for item in judgement.evidence:
+        typer.echo(f"  evidence: {_safe(item.quote)}")
+    if judgement.problem:
+        typer.echo(f"  rejected: {_safe(judgement.problem)}")
+    if not config.description:
+        typer.echo("  tip:      add a description of the agent to nodeproof.toml")
+    _print_signals(collect_signals(trace, label, judgement))
+    if label is None:
+        typer.echo(
+            'To confirm a failure:  nodeproof mark RUN_ID --note "what should have happened"'
+        )
+        typer.echo("To mark it correct:    nodeproof mark RUN_ID --ok")
+
+
+def _print_signals(signals: list[FailureSignal]) -> None:
+    if not signals:
+        typer.echo("  signals:  none")
+    for signal in signals:
+        state = "confirmed" if signal.confirmed else "not confirmed"
+        where = f" in {signal.node}" if signal.node else ""
+        typer.echo(f"  signal:   {signal.source}{where} ({state}): {_safe(signal.summary)}")
+
+
+def _safe(text: str) -> str:
+    """Trace text can hold terminal control codes, so drop anything that is not printable."""
+    return "".join(c if c.isprintable() else " " for c in text)
 
 
 @app.command()
@@ -151,6 +237,8 @@ def demo(
         _write_json(export / "input.json", scenario.input)
         if scenario.approval is not None:
             _write_json(export / "resume.json", scenario.approval)
+        settings = f'graph = "refund_agent.graph:build_graph"\ndescription = """\n{policy()}"""\n'
+        (export / FILE_NAME).write_text(settings, encoding="utf-8")
         typer.echo(f"Wrote {package} and its input")
         return
 

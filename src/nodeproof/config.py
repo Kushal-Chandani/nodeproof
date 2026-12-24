@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib
+import os
 import re
 import sys
 import tomllib
@@ -39,6 +40,9 @@ class Config(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     graph: str | None = None
+    description: str | None = None
+    """What the agent is supposed to do. Given to the judge."""
+    model: str = "gemini-helium"
     redact: RedactConfig = Field(default_factory=RedactConfig)
 
     def new_redactor(self) -> Redactor:
@@ -53,6 +57,20 @@ def load_config(root: Path) -> Config:
         return Config.model_validate(tomllib.loads(path.read_text(encoding="utf-8")))
     except (tomllib.TOMLDecodeError, ValidationError) as error:
         raise NodeproofError(f"{FILE_NAME} is not valid: {error}") from error
+
+
+def gemini_api_key(root: Path) -> str:
+    """The key from the environment, or from ``.env`` in the project folder."""
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    path = root / ".env"
+    if not key and path.is_file():
+        for line in path.read_text(encoding="utf-8-sig").splitlines():
+            name, found, value = line.strip().removeprefix("export ").partition("=")
+            if found and name.strip() == "GEMINI_API_KEY":
+                key = value.strip().strip("\"'")
+    if not key:
+        raise NodeproofError("Set GEMINI_API_KEY in the environment or in .env. See .env.example")
+    return key
 
 
 def load_factory(entrypoint: str, root: Path) -> GraphFactory:

@@ -72,12 +72,13 @@ def capture_run(
     from nodeproof.replay.engine import replay_run
 
     root = root or Path.cwd()
-    redactor = new_redactor()
     saver = InMemorySaver()
     started = datetime.now(UTC)
     code = _code_version(root)
     raw = Driver(factory, RecordingSession(), saver, root).run(input, resumes or [])
 
+    # Created after the run, so it also knows secrets the agent loaded into the environment.
+    redactor = new_redactor()
     data = raw.model_dump()
     redactor.learn(_agent_values(data))
     trace = RunTrace(
