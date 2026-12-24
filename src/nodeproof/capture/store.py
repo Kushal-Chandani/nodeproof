@@ -8,12 +8,12 @@ import tempfile
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.checkpoint.sqlite import SqliteSaver
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from nodeproof.capture.redact import Redactor
 from nodeproof.errors import NodeproofError, UnreplayableValueError
@@ -21,6 +21,8 @@ from nodeproof.models import RunTrace
 from nodeproof.serialize import decode, encode
 
 TRACE, CHECKPOINTS = "trace.json", "checkpoints.sqlite"
+LABEL, JUDGEMENT = "label.json", "judgement.json"
+M = TypeVar("M", bound=BaseModel)
 _RUN_ID = re.compile(r"\d{8}-\d{6}-[0-9a-f]{6}")
 
 
@@ -56,6 +58,20 @@ class RunStore:
             return RunTrace.model_validate_json(path.read_text(encoding="utf-8"))
         except ValidationError as error:
             raise NodeproofError(f"{path} is not a trace this version can read") from error
+
+    def write_note(self, run_id: str, name: str, note: BaseModel) -> None:
+        """Save a label or judgement next to the trace."""
+        path = self.folder(run_id) / name
+        path.write_text(note.model_dump_json(indent=2) + "\n", encoding="utf-8", newline="\n")
+
+    def read_note(self, run_id: str, name: str, kind: type[M]) -> M | None:
+        path = self.folder(run_id) / name
+        if not path.is_file():
+            return None
+        try:
+            return kind.model_validate_json(path.read_text(encoding="utf-8"))
+        except ValidationError as error:
+            raise NodeproofError(f"{path} is not valid") from error
 
     @contextmanager
     def checkpoints(self, run_id: str) -> Iterator[SqliteSaver]:

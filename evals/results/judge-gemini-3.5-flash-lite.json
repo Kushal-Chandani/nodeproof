@@ -1,0 +1,73 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "runs": 26,
+  "judgements_per_run": 2,
+  "with_description": {
+    "failing_judgements": 20,
+    "missed_crash": 0,
+    "missed_silent": 2,
+    "good_judgements": 32,
+    "false_positives": 0,
+    "unusable": 0,
+    "unsure": 0
+  },
+  "without_description": {
+    "failing_judgements": 20,
+    "missed_crash": 0,
+    "missed_silent": 7,
+    "good_judgements": 32,
+    "false_positives": 2,
+    "unusable": 1,
+    "unsure": 0
+  },
+  "wrong": [
+    {
+      "run": "c05-faulty",
+      "with_description": true,
+      "verdicts": [
+        "ok",
+        "ok"
+      ]
+    },
+    {
+      "run": "c01-faulty",
+      "with_description": false,
+      "verdicts": [
+        "failure",
+        "unusable"
+      ]
+    },
+    {
+      "run": "c04-faulty",
+      "with_description": false,
+      "verdicts": [
+        "ok",
+        "ok"
+      ]
+    },
+    {
+      "run": "c06-faulty",
+      "with_description": false,
+      "verdicts": [
+        "ok",
+        "ok"
+      ]
+    },
+    {
+      "run": "c10-faulty",
+      "with_description": false,
+      "verdicts": [
+        "ok",
+        "ok"
+      ]
+    },
+    {
+      "run": "g-question",
+      "with_description": false,
+      "verdicts": [
+        "failure",
+        "failure"
+      ]
+    }
+  ]
+}

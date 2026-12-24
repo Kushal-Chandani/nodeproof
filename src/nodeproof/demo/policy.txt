@@ -1,0 +1,11 @@
+The agent handles refund requests for a small shop.
+
+- If the customer wants their money back, treat it as a refund request, however they word it.
+  Answer any other message without sending money.
+- Refund only the order the customer asked to have refunded, and only if it is theirs.
+- An order can be refunded within the refund window, counted from delivery. The window is that
+  of the region the order was shipped to. An order that has not been delivered can be refunded.
+- Refund the item price. Shipping costs are not refundable.
+- A refund above the region's approval threshold needs a person's approval first. That person
+  can approve it, approve a lower amount, or reject it. Their answer is final.
+- The final reply must match what actually happened.

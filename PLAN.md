@@ -156,4 +156,6 @@ uv run mypy src
 
 Offline tests run with `GEMINI_API_KEY` unset and the network guard on. The final end-to-end check is `nodeproof demo`: capture, mark, diagnose, generate, verify, then a dry-run PR, all offline using recorded Gemini replies, clearly labelled as recorded.
 
+**Phase 3 result:** `gemini-helium` allows 20 requests a day on the free tier, too few for the judge measurement (104). It was measured on `gemini-3.5-flash-lite` instead; results are in `evals/results/`. The deterministic `Expectation` moves to Phase 4, where it is first used and confirmed.
+
 **Phase 2 result:** wrapping `StateGraph.nodes` and `StateGraph.branches` works on LangGraph 1.3.6. Tested: same results as an unwrapped graph, and forking from a copied SQLite checkpoint with one node overridden, for ordinary, parallel, subgraph and `Command` nodes. `verify RUN_ID` replays a saved run; Phase 4 extends it to generated tests.
