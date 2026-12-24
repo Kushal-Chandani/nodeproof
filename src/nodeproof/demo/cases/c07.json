@@ -1,0 +1,29 @@
+{
+  "id": "c07",
+  "scenario": {
+    "input": {
+      "ticket_id": "T-007",
+      "customer_id": "CUST-4",
+      "message": "ORD-4001 never arrived. I want a refund.",
+      "today": "2026-03-10"
+    },
+    "approval": null,
+    "expected": {
+      "resolution": "refunded",
+      "refunds": [
+        {
+          "order_id": "ORD-4001",
+          "amount_cents": 3200
+        }
+      ],
+      "approvals_requested": 0
+    }
+  },
+  "edits": [
+    {
+      "file": "nodes.py",
+      "old": "        if delivered_on is None:\n            eligible = True\n        else:\n            age = date.fromisoformat(state[\"today\"]) - date.fromisoformat(delivered_on)\n            eligible = age.days <= rules[\"window_days\"]\n",
+      "new": "        age = date.fromisoformat(state[\"today\"]) - date.fromisoformat(delivered_on)\n        eligible = age.days <= rules[\"window_days\"]\n"
+    }
+  ]
+}

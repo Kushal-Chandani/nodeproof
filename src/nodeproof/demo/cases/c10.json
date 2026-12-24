@@ -1,0 +1,29 @@
+{
+  "id": "c10",
+  "scenario": {
+    "input": {
+      "ticket_id": "T-010",
+      "customer_id": "CUST-1",
+      "message": "Please refund ORD-1001, it stopped working.",
+      "today": "2026-03-10"
+    },
+    "approval": null,
+    "expected": {
+      "resolution": "refunded",
+      "refunds": [
+        {
+          "order_id": "ORD-1001",
+          "amount_cents": 4000
+        }
+      ],
+      "approvals_requested": 0
+    }
+  },
+  "edits": [
+    {
+      "file": "prompts.py",
+      "old": "- Shipping is not refundable. Leave it out of the amount.\n",
+      "new": ""
+    }
+  ]
+}

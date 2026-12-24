@@ -1,0 +1,31 @@
+{
+  "id": "c04",
+  "scenario": {
+    "input": {
+      "ticket_id": "T-004",
+      "customer_id": "CUST-2",
+      "message": "Please refund ORD-2001, I changed my mind.",
+      "today": "2026-03-10"
+    },
+    "approval": {
+      "approved": true
+    },
+    "expected": {
+      "resolution": "refunded",
+      "refunds": [
+        {
+          "order_id": "ORD-2001",
+          "amount_cents": 25000
+        }
+      ],
+      "approvals_requested": 1
+    }
+  },
+  "edits": [
+    {
+      "file": "nodes.py",
+      "old": "elif decision[\"amount_cents\"] > state",
+      "new": "elif decision[\"amount_cents\"] / 100 > state"
+    }
+  ]
+}

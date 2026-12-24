@@ -1,0 +1,29 @@
+{
+  "id": "c02",
+  "scenario": {
+    "input": {
+      "ticket_id": "T-002",
+      "customer_id": "CUST-1",
+      "message": "Please refund ORD-1002, it does not fit.",
+      "today": "2026-03-10"
+    },
+    "approval": null,
+    "expected": {
+      "resolution": "refunded",
+      "refunds": [
+        {
+          "order_id": "ORD-1002",
+          "amount_cents": 2500
+        }
+      ],
+      "approvals_requested": 0
+    }
+  },
+  "edits": [
+    {
+      "file": "nodes.py",
+      "old": "approval.get(\"amount_cents\", state[\"decision\"][\"amount_cents\"])",
+      "new": "order[\"item_cents\"] + order[\"shipping_cents\"]"
+    }
+  ]
+}

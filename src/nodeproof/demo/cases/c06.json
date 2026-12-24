@@ -1,0 +1,29 @@
+{
+  "id": "c06",
+  "scenario": {
+    "input": {
+      "ticket_id": "T-006",
+      "customer_id": "CUST-3",
+      "message": "Please refund ORD-3001, the colour is wrong.",
+      "today": "2026-03-10"
+    },
+    "approval": null,
+    "expected": {
+      "resolution": "refunded",
+      "refunds": [
+        {
+          "order_id": "ORD-3001",
+          "amount_cents": 6000
+        }
+      ],
+      "approvals_requested": 0
+    }
+  },
+  "edits": [
+    {
+      "file": "nodes.py",
+      "old": "{\"region\": order[\"shipping_region\"]}",
+      "new": "{\"region\": order[\"billing_region\"]}"
+    }
+  ]
+}

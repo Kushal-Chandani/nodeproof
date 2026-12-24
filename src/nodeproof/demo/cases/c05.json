@@ -1,0 +1,32 @@
+{
+  "id": "c05",
+  "scenario": {
+    "input": {
+      "ticket_id": "T-005",
+      "customer_id": "CUST-2",
+      "message": "I would like a refund for ORD-2001. One of the two lamps is scratched.",
+      "today": "2026-03-10"
+    },
+    "approval": {
+      "approved": true,
+      "amount_cents": 12500
+    },
+    "expected": {
+      "resolution": "refunded",
+      "refunds": [
+        {
+          "order_id": "ORD-2001",
+          "amount_cents": 12500
+        }
+      ],
+      "approvals_requested": 1
+    }
+  },
+  "edits": [
+    {
+      "file": "nodes.py",
+      "old": "                \"amount_cents\": answer.get(\"amount_cents\", proposed),\n",
+      "new": ""
+    }
+  ]
+}

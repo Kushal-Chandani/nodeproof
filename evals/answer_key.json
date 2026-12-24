@@ -1,0 +1,12 @@
+{
+  "c01": {"guilty_node": "classify", "category": "prompt", "surfaces_at": "reply", "nodes_later": 1, "wrong_fields": ["resolution", "refunds"], "error": null},
+  "c02": {"guilty_node": "issue_refund", "category": "tool_arguments", "surfaces_at": "issue_refund", "nodes_later": 0, "wrong_fields": ["refunds"], "error": null},
+  "c03": {"guilty_node": "lookup_order", "category": "crash", "surfaces_at": "issue_refund", "nodes_later": 3, "wrong_fields": ["resolution", "refunds", "error"], "error": "KeyError"},
+  "c04": {"guilty_node": "decide", "category": "routing", "surfaces_at": "issue_refund", "nodes_later": 1, "wrong_fields": ["approvals_requested"], "error": null},
+  "c05": {"guilty_node": "approval", "category": "lost_state", "surfaces_at": "issue_refund", "nodes_later": 1, "wrong_fields": ["refunds"], "error": null},
+  "c06": {"guilty_node": "check_policy", "category": "tool_arguments", "surfaces_at": "reply", "nodes_later": 2, "wrong_fields": ["resolution", "refunds"], "error": null},
+  "c07": {"guilty_node": "check_policy", "category": "crash", "surfaces_at": "check_policy", "nodes_later": 0, "wrong_fields": ["resolution", "refunds", "error"], "error": "TypeError"},
+  "c08": {"guilty_node": "approval", "category": "routing", "surfaces_at": "issue_refund", "nodes_later": 1, "wrong_fields": ["resolution", "refunds"], "error": null},
+  "c09": {"guilty_node": "classify", "category": "delayed", "surfaces_at": "issue_refund", "nodes_later": 4, "wrong_fields": ["refunds"], "error": null},
+  "c10": {"guilty_node": "decide", "category": "prompt", "surfaces_at": "issue_refund", "nodes_later": 1, "wrong_fields": ["refunds"], "error": null}
+}
