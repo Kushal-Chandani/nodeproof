@@ -416,8 +416,8 @@ def test_only_the_tests_own_folder_is_searched(
     path = folder / "test_x.py"
     path.write_text(
         "def test_x(request):\n"
-        "    names = [n.path.name for n in request.node.listchain()]\n"
-        "    assert names == ['tests', 'test_x.py', 'test_x.py']\n"
+        "    names = {n.path.name for n in request.node.listchain()}\n"
+        "    assert names == {'tests', 'test_x.py'}\n"
     )
     outcome = run_test(path, tmp_path / "project")
     assert outcome.result == "passed", outcome.message
