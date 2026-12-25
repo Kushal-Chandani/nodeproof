@@ -5,6 +5,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -402,3 +403,21 @@ def test_live_tests_are_skipped_by_default(cases: dict[str, Prepared]) -> None:
     path, _ = write(make(item, folder), folder)
     outcome = run_test(path, item.project, live=False)
     assert outcome.result == "broken"  # skipped, so it never counts as a pass
+
+
+def test_only_the_tests_own_folder_is_searched(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Searching the folders above fails at random when other programs delete files there.
+    folder, elsewhere = tmp_path / "project" / "tests", tmp_path / "elsewhere"
+    folder.mkdir(parents=True)
+    elsewhere.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(elsewhere))
+    path = folder / "test_x.py"
+    path.write_text(
+        "def test_x(request):\n"
+        "    names = [n.path.name for n in request.node.listchain()]\n"
+        "    assert names == ['tests', 'test_x.py', 'test_x.py']\n"
+    )
+    outcome = run_test(path, tmp_path / "project")
+    assert outcome.result == "passed", outcome.message

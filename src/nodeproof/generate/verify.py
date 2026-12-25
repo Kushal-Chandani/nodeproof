@@ -154,10 +154,13 @@ def run_test(
             path = work / "correction.json"
             path.write_text(correction.model_dump_json(), encoding="utf-8")
             env[pytest_report.CORRECTION] = str(path)
+        folder = str(test_file.resolve().parent)
         # The project's own pytest settings and conftest could change the result, so skip them.
         command = [sys.executable, "-m", "pytest", str(test_file.resolve()), "-q", "--noconftest"]
         command += ["-p", "nodeproof.generate.pytest_report", "-p", "no:cacheprovider"]
-        command += ["--import-mode=importlib", "-c", str(settings), "--rootdir", str(work)]
+        command += ["--import-mode=importlib", "-c", str(settings), "--rootdir", folder]
+        # Without this, pytest also searches every folder above the test.
+        command += ["--confcutdir", folder]
         if ignore_xfail:
             command.append("--runxfail")
         try:
