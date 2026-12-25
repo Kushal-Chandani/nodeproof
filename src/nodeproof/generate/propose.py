@@ -97,7 +97,7 @@ def propose(
 
 def _convert(item: ProposedCheck) -> Check:
     if item.kind == "tool_called":
-        args = {a.name: _value(a.value_json) for a in item.args}
+        args = {a.name: parse_value(a.value_json) for a in item.args}
         return ToolCalled(tool=_need(item.tool), args=args)
     if item.kind == "tool_not_called":
         return ToolNotCalled(tool=_need(item.tool))
@@ -107,7 +107,7 @@ def _convert(item: ProposedCheck) -> Check:
         return Visited(node=_need(item.node))
     if item.kind == "state_value":
         path: list[str | int] = [int(p) if p.lstrip("-").isdigit() else p for p in item.path]
-        return StateValue(path=path, equals=_value(_need(item.value_json)))
+        return StateValue(path=path, equals=parse_value(_need(item.value_json)))
     return NoException()
 
 
@@ -117,7 +117,7 @@ def _need(value: str | None) -> str:
     return value
 
 
-def _value(text: str) -> Any:
+def parse_value(text: str) -> Any:
     try:
         return json.loads(text)
     except ValueError:

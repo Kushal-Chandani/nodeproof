@@ -10,11 +10,16 @@ import typer
 
 from nodeproof import __version__
 from nodeproof.capture.recorder import capture_run
-from nodeproof.capture.store import GENERATED, JUDGEMENT, LABEL, VERIFICATION, RunStore
+from nodeproof.capture.store import DIAGNOSIS, GENERATED, JUDGEMENT, LABEL, VERIFICATION, RunStore
 from nodeproof.config import FILE_NAME, gemini_api_key, load_config, load_factory
 from nodeproof.demo.cases import Case, case_ids, load_case, policy, write_agent
 from nodeproof.demo.runner import differences, run_case
+from nodeproof.diagnose.fork import Lab, Trial
+from nodeproof.diagnose.rank import steps_of
+from nodeproof.diagnose.verdict import Diagnosis, SuspectResult
+from nodeproof.diagnose.verdict import diagnose as run_diagnosis
 from nodeproof.errors import NodeproofError
+from nodeproof.generate.derive import checks_from
 from nodeproof.generate.expectation import describe
 from nodeproof.generate.propose import propose, read_expectation
 from nodeproof.generate.render import SavedTest, graph_nodes, make_fixture, render, write
@@ -179,10 +184,14 @@ def _print_verification(result: Verification) -> None:
 @app.command()
 def generate(
     run_id: Annotated[str, typer.Argument(help="The failed run.")],
-    node: Annotated[str, typer.Option(help="The node at fault.")],
+    node: Annotated[
+        str | None, typer.Option(help="The node at fault. Without it, the diagnosis decides.")
+    ] = None,
     expect: Annotated[
         Path | None,
-        typer.Option(help="JSON file with the checks. Without it, Gemini suggests some."),
+        typer.Option(
+            help="JSON file with the checks. Without it, they come from the diagnosis or Gemini."
+        ),
     ] = None,
     stub: Annotated[
         Path | None,
@@ -206,8 +215,18 @@ def generate(
         label = store.read_note(run_id, LABEL, HumanLabel)
         note = label.should_have_happened if label else None
         nodes = graph_nodes(load_factory(trace.entrypoint, root, config.paths))
+        diagnosis = store.read_note(run_id, DIAGNOSIS, Diagnosis)
+        node = node or _diagnosed_node(diagnosis)
+        correction = diagnosis.correction_for(node) if diagnosis else None
+        derived = None
+        if correction is not None:
+            step = next(s for s in steps_of(trace) if s.node == node)
+            derived = checks_from(correction, step)
         if expect is not None:
             expectation = read_expectation(_read_json(expect))
+        elif derived is not None and not yes:
+            typer.echo(f"From the correction of {node!r} that fixed the run in the diagnosis.")
+            expectation = derived
         else:
             if yes:
                 raise NodeproofError("--yes needs --expect. Suggested checks must be confirmed")
@@ -244,11 +263,129 @@ def generate(
             typer.echo("Nothing was saved")
             raise typer.Exit(1)
         path, _ = write(test, folder, replace=replace)
-        store.write_note(run_id, GENERATED, SavedTest(test=test, expectation=expectation))
+        store.write_note(
+            run_id, GENERATED, SavedTest(test=test, expectation=expectation, correction=correction)
+        )
     except NodeproofError as error:
         _stop(error)
     typer.echo(f"Wrote {path.relative_to(root)}")
     typer.echo(f"Next: nodeproof verify {path.relative_to(root).as_posix()}")
+
+
+def _diagnosed_node(diagnosis: Diagnosis | None) -> str:
+    if diagnosis is None:
+        raise NodeproofError("Name the node with --node, or run `nodeproof diagnose` first")
+    if len(diagnosis.nodes) != 1:
+        raise NodeproofError("The diagnosis did not settle on one node. Name it with --node")
+    return diagnosis.nodes[0]
+
+
+@app.command()
+def diagnose(
+    run_id: Annotated[str, typer.Argument(help="The failed run.")],
+    expect: Annotated[
+        Path | None,
+        typer.Option(help="JSON file with checks on the whole run. Without it, Gemini suggests."),
+    ] = None,
+    resume: Annotated[
+        list[Path] | None,
+        typer.Option(help="JSON file with an answer, if a corrected run pauses for a person."),
+    ] = None,
+    allow_tool: Annotated[
+        list[str] | None,
+        typer.Option(help="Call this tool for real in the experiments. Repeatable."),
+    ] = None,
+    live_model: Annotated[
+        bool, typer.Option("--live-model", help="Let the agent call its real models.")
+    ] = False,
+    max_calls: Annotated[
+        int, typer.Option(min=1, help="Hard limit on model calls, including the agent's own.")
+    ] = 25,
+    repeats: Annotated[
+        int, typer.Option(min=1, help="Runs per experiment when a real model is used.")
+    ] = 3,
+    yes: Annotated[
+        bool, typer.Option("--yes", help="Do not ask to confirm the checks. Only with --expect.")
+    ] = False,
+) -> None:
+    """Find the node at fault: correct one node at a time and see which correction fixes the run."""
+    root = Path.cwd()
+    store = RunStore(root)
+    try:
+        trace = store.load(run_id)
+        config = load_config(root)
+        label = store.read_note(run_id, LABEL, HumanLabel)
+        note = label.should_have_happened if label else None
+        factory = load_factory(trace.entrypoint, root, config.paths)
+        budget = CallBudget(max_calls)
+        client = GeminiClient(gemini_api_key(root), config.model, budget=budget)
+        typer.echo(
+            f"Sending parts of the redacted trace to {config.model}, "
+            f"with at most {max_calls} model calls.",
+            err=True,
+        )
+        if expect is not None:
+            expectation = read_expectation(_read_json(expect))
+        elif yes:
+            raise NodeproofError("--yes needs --expect. Suggested checks must be confirmed")
+        else:
+            expectation, reason = propose(
+                trace,
+                client,
+                node=None,
+                nodes=graph_nodes(factory),
+                note=note,
+                description=config.description,
+            )
+            typer.echo(f"Suggested because: {_safe(reason)}")
+        typer.echo("The run should have met these checks:")
+        for check in expectation.checks:
+            typer.echo(f"  - {_safe(describe(check))}")
+        if not yes and not typer.confirm("Is that right?"):
+            typer.echo("Stopped. Write the checks yourself and pass them with --expect")
+            raise typer.Exit(1)
+        lab = Lab(
+            trace=trace,
+            factory=factory,
+            root=root,
+            store=store,
+            expectation=expectation,
+            budget=budget,
+            allow_tools=frozenset(allow_tool or []),
+            live_models=live_model,
+            extra_resumes=[_read_json(p) for p in resume or []],
+            repeats=repeats,
+            new_redactor=config.new_redactor,
+        )
+        result = run_diagnosis(
+            lab, client, description=config.description, note=note, progress=_print_suspect
+        )
+        store.write_note(run_id, DIAGNOSIS, result)
+    except NodeproofError as error:
+        _stop(error)
+    for warning in result.warnings:
+        typer.echo(f"Note: {_safe(warning)}")
+    typer.echo(f"Model calls: {result.model_calls} of at most {result.max_model_calls}")
+    if not result.nodes:
+        typer.echo("Inconclusive: no single correction reliably fixed the run")
+        raise typer.Exit(1)
+    typer.echo(f"Node at fault: {' or '.join(result.nodes)}")
+    if len(result.nodes) == 1:
+        typer.echo(f"Next: nodeproof generate {run_id}")
+
+
+def _print_suspect(result: SuspectResult) -> None:
+    def show(trial: Trial | None) -> str:
+        return f"{trial.passed} of {trial.runs}" if trial else "-"
+
+    typer.echo(f"  {result.node}: {result.status.replace('_', ' ')}")
+    if result.control:
+        typer.echo(
+            f"      came out right: {show(result.corrected)} with the correction, "
+            f"{show(result.control)} without"
+        )
+    if result.detail:
+        typer.echo(f"      {_safe(result.detail)}")
 
 
 def _read_json(path: Path) -> Any:

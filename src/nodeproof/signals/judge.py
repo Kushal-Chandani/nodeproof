@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from nodeproof.errors import NodeproofError
 from nodeproof.llm.base import ModelClient, ask
-from nodeproof.models import ErrorInfo, RunTrace
+from nodeproof.models import BoundaryCall, ErrorInfo, RunTrace
 from nodeproof.serialize import TAG
 from nodeproof.signals.labels import Evidence, Judgement, now
 
@@ -99,32 +99,28 @@ def wrap(**parts: str | None) -> str:
 def render_trace(trace: RunTrace) -> str:
     """The parts of a trace that matter for a judgement, as JSON. Leaves out ids and commits."""
     record = trace.record
-    calls: dict[str | None, list[dict[str, Any]]] = {}
+    calls: dict[str | None, list[BoundaryCall]] = {}
     for call in record.calls:
         if not call.nested:
-            entry = {"kind": call.kind, "name": call.name, "args": _plain(call.args)}
-            entry["error" if call.error else "response"] = (
-                _error(call.error) if call.error else _plain(call.response)
-            )
-            calls.setdefault(call.node, []).append(entry)
+            calls.setdefault(call.node, []).append(call)
     steps = [
         {
             "node": e.node,
             "status": e.status,
-            "output": _plain(e.output),
+            "output": plain(e.output),
             "route": e.route,
-            "error": _error(e.error),
+            "error": render_error(e.error),
         }
         for e in record.executions
     ]
     data = {
         "status": record.status,
-        "input": _plain(record.input),
-        "human_answers": _plain(record.resumes),
+        "input": plain(record.input),
+        "human_answers": plain(record.resumes),
         "steps": steps,
-        "model_and_tool_calls_by_node": {str(k): v for k, v in calls.items()},
-        "final_state": _plain(record.final_state),
-        "error": _error(record.error),
+        "model_and_tool_calls_by_node": {str(k): render_calls(v) for k, v in calls.items()},
+        "final_state": plain(record.final_state),
+        "error": render_error(record.error),
     }
     text = json.dumps(data, indent=1, ensure_ascii=False)
     if len(text) > MAX_TRACE:
@@ -132,30 +128,46 @@ def render_trace(trace: RunTrace) -> str:
     return text
 
 
-def _error(error: ErrorInfo | None) -> str | None:
+def render_calls(calls: list[BoundaryCall]) -> list[dict[str, Any]]:
+    return [
+        {
+            "kind": call.kind,
+            "name": call.name,
+            "args": plain(call.args),
+            **(
+                {"error": render_error(call.error)}
+                if call.error
+                else {"response": plain(call.response)}
+            ),
+        }
+        for call in calls
+    ]
+
+
+def render_error(error: ErrorInfo | None) -> str | None:
     return f"{error.type.split(':')[-1]}: {error.message}" if error else None
 
 
-def _plain(data: Any) -> Any:
+def plain(data: Any) -> Any:
     """Drop encoding details and shorten very long text."""
     if isinstance(data, str) and len(data) > MAX_STRING:
         half = MAX_STRING // 2
         return f"{data[:half]} [... {len(data) - 2 * half} characters left out ...] {data[-half:]}"
     if isinstance(data, list):
-        return [_plain(v) for v in data]
+        return [plain(v) for v in data]
     if not isinstance(data, dict):
         return data
     if TAG not in data:
-        return {k: _plain(v) for k, v in data.items()}
+        return {k: plain(v) for k, v in data.items()}
     value = data["value"]
     if data[TAG] == "message":
         fields = value["data"]
-        message = {"role": value["type"], "content": _plain(fields.get("content"))}
+        message = {"role": value["type"], "content": plain(fields.get("content"))}
         if fields.get("tool_calls"):
             message["tool_calls"] = [
-                {"name": c["name"], "args": _plain(c["args"])} for c in fields["tool_calls"]
+                {"name": c["name"], "args": plain(c["args"])} for c in fields["tool_calls"]
             ]
         return message
     if data[TAG] == "pairs":
-        return [[_plain(k), _plain(v)] for k, v in value]
-    return _plain(value)
+        return [[plain(k), plain(v)] for k, v in value]
+    return plain(value)

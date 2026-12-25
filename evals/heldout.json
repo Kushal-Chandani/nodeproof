@@ -1,0 +1,261 @@
+[
+  {
+    "case": {
+      "id": "h01",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-901",
+          "customer_id": "CUST-3",
+          "message": "Please refund ORD-3001, the kettle leaks.",
+          "today": "2026-03-10"
+        },
+        "approval": null,
+        "expected": {
+          "resolution": "refunded",
+          "refunds": [
+            {
+              "order_id": "ORD-3001",
+              "amount_cents": 6000
+            }
+          ],
+          "approvals_requested": 0
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "\"shipping_region\": record[\"shipping_region\"]",
+          "new": "\"shipping_region\": record[\"billing_region\"]"
+        }
+      ]
+    },
+    "answer": "lookup_order",
+    "why": "saves the billing region as the shipping region"
+  },
+  {
+    "case": {
+      "id": "h02",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-902",
+          "customer_id": "CUST-1",
+          "message": "I want my money back for ORD-1001.",
+          "today": "2026-03-15"
+        },
+        "approval": null,
+        "expected": {
+          "resolution": "refunded",
+          "refunds": [
+            {
+              "order_id": "ORD-1001",
+              "amount_cents": 4000
+            }
+          ],
+          "approvals_requested": 0
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "age.days <= rules",
+          "new": "age.days < rules"
+        }
+      ]
+    },
+    "answer": "check_policy",
+    "why": "excludes the last day of the window"
+  },
+  {
+    "case": {
+      "id": "h03",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-903",
+          "customer_id": "CUST-5",
+          "message": "Please refund ORD-5001.",
+          "today": "2026-03-10"
+        },
+        "approval": null,
+        "expected": {
+          "resolution": "denied",
+          "refunds": [],
+          "approvals_requested": 0
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "if decision[\"action\"] != \"refund\":\n            goto = \"reply\"",
+          "new": "if decision[\"action\"] != \"refund\":\n            goto = \"issue_refund\""
+        }
+      ]
+    },
+    "answer": "decide",
+    "why": "sends a denied request to the refund step"
+  },
+  {
+    "case": {
+      "id": "h04",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-904",
+          "customer_id": "CUST-2",
+          "message": "Please refund ORD-2001, one lamp is scratched.",
+          "today": "2026-03-10"
+        },
+        "approval": {
+          "approved": true,
+          "amount_cents": 9000
+        },
+        "expected": {
+          "resolution": "refunded",
+          "refunds": [
+            {
+              "order_id": "ORD-2001",
+              "amount_cents": 9000
+            }
+          ],
+          "approvals_requested": 1
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "approval.get(\"amount_cents\", state[\"decision\"][\"amount_cents\"])",
+          "new": "state[\"decision\"][\"amount_cents\"]"
+        }
+      ]
+    },
+    "answer": "issue_refund",
+    "why": "ignores the amount the approver set"
+  },
+  {
+    "case": {
+      "id": "h05",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-905",
+          "customer_id": "CUST-1",
+          "message": "Refund ORD-1002 please, wrong size.",
+          "today": "2026-03-10"
+        },
+        "approval": null,
+        "expected": {
+          "resolution": "refunded",
+          "refunds": [
+            {
+              "order_id": "ORD-1002",
+              "amount_cents": 2500
+            }
+          ],
+          "approvals_requested": 0
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "elif state.get(\"refund\"):",
+          "new": "elif state.get(\"approval\"):"
+        }
+      ]
+    },
+    "answer": "reply",
+    "why": "says rejected although the refund was sent"
+  },
+  {
+    "case": {
+      "id": "h06",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-906",
+          "customer_id": "CUST-1",
+          "message": "Refund ORD-1002 please, wrong size.",
+          "today": "2026-03-10"
+        },
+        "approval": null,
+        "expected": {
+          "resolution": "refunded",
+          "refunds": [
+            {
+              "order_id": "ORD-1002",
+              "amount_cents": 2500
+            }
+          ],
+          "approvals_requested": 0
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "\"customer_id\": state[\"customer_id\"]}\n        )\n        if record",
+          "new": "\"customer_id\": state[\"ticket_id\"]}\n        )\n        if record"
+        }
+      ]
+    },
+    "answer": "lookup_order",
+    "why": "looks up the order with the ticket id as customer"
+  },
+  {
+    "case": {
+      "id": "h07",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-907",
+          "customer_id": "CUST-2",
+          "message": "Please refund ORD-2001.",
+          "today": "2026-03-10"
+        },
+        "approval": {
+          "approved": false
+        },
+        "expected": {
+          "resolution": "approval_rejected",
+          "refunds": [],
+          "approvals_requested": 1
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "\"approved\": answer[\"approved\"]",
+          "new": "\"approved\": bool(answer)"
+        }
+      ]
+    },
+    "answer": "approval",
+    "why": "treats any answer as a yes"
+  },
+  {
+    "case": {
+      "id": "h08",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-908",
+          "customer_id": "CUST-4",
+          "message": "Please refund ORD-4001, I ordered it by mistake.",
+          "today": "2026-03-10"
+        },
+        "approval": null,
+        "expected": {
+          "resolution": "refunded",
+          "refunds": [
+            {
+              "order_id": "ORD-4001",
+              "amount_cents": 3200
+            }
+          ],
+          "approvals_requested": 0
+        }
+      },
+      "edits": [
+        {
+          "file": "graph.py",
+          "old": "\"check_policy\" if state[\"order\"] else \"reply\"",
+          "new": "\"check_policy\" if state[\"order\"] and state[\"order\"][\"delivered_on\"] else \"reply\""
+        }
+      ]
+    },
+    "answer": "lookup_order",
+    "why": "routes undelivered orders past the policy step"
+  }
+]

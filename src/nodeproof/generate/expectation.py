@@ -113,8 +113,11 @@ def last_route(executions: list[NodeExecution], node: str) -> list[str] | None:
 
 
 def evaluate(check: Check, run: RunRecord) -> bool | None:
-    """True or False, or None if the run stopped before this could be known."""
-    stopped = run.status == "stopped"
+    """True or False, or None if the run ended too early to know.
+
+    That is a run that met an unrecorded call, or one that still waits for a person.
+    """
+    stopped = run.status in ("stopped", "paused")
     if isinstance(check, ToolCalled):
         calls = [c for c in run.calls if c.kind == "tool" and c.name == check.tool]
         return True if any(has_args(c, check.args) for c in calls) else (None if stopped else False)

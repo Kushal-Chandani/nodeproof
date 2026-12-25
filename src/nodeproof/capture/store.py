@@ -22,6 +22,7 @@ from nodeproof.serialize import decode, encode
 
 TRACE, CHECKPOINTS = "trace.json", "checkpoints.sqlite"
 LABEL, JUDGEMENT = "label.json", "judgement.json"
+DIAGNOSIS = "diagnosis.json"
 GENERATED, VERIFICATION = "generated.json", "verification.json"
 M = TypeVar("M", bound=BaseModel)
 _RUN_ID = re.compile(r"\d{8}-\d{6}-[0-9a-f]{6}")
@@ -75,8 +76,12 @@ class RunStore:
             raise NodeproofError(f"{path} is not valid") from error
 
     @contextmanager
-    def checkpoints(self, run_id: str) -> Iterator[SqliteSaver]:
-        """Open an in-memory copy, so forks never change the saved evidence."""
+    def checkpoints(self, run_id: str, until: str | None = None) -> Iterator[SqliteSaver]:
+        """Open an in-memory copy, so forks never change the saved evidence.
+
+        With ``until``, the copy ends at that checkpoint, before any of its nodes ran. Saved
+        results of those nodes are dropped, or LangGraph would use them instead of rerunning.
+        """
         path = self.folder(run_id) / CHECKPOINTS
         if not path.is_file():
             raise NodeproofError(f"No checkpoints for run {run_id}")
@@ -85,6 +90,10 @@ class RunStore:
             closing(sqlite3.connect(":memory:", check_same_thread=False)) as copy,
         ):
             saved.backup(copy)
+            if until is not None:
+                copy.execute("DELETE FROM checkpoints WHERE checkpoint_id > ?", (until,))
+                copy.execute("DELETE FROM writes")
+                copy.commit()
             # Strict: a checkpoint file may not name arbitrary classes to load.
             yield SqliteSaver(copy, serde=JsonPlusSerializer(allowed_msgpack_modules=None))
 

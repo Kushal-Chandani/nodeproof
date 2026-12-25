@@ -1,0 +1,842 @@
+{
+ "01ab732149e09508169a1bb3cd4978b5b71ab42cc7992762841aae8805a3427e": {
+  "text": "{\n \"reason\": \"Since the step cannot route to 'check_order' directly due to available routes, it must process the reply using the tools and state it has, so the step is already correct in its routing capabilities.\",\n \"already_correct\": true,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1243,
+  "output_tokens": 74
+ },
+ "067226006fdf66fb9e4036ad3f6ac6e1bc523bb5be629734bad0d46fb9d35fde": {
+  "text": "{\n  \"reason\": \"The issue_refund tool was called with amount_cents=3000 instead of 2500, incorrectly including the shipping cost.\",\n  \"suspects\": [\n    {\n      \"node\": \"issue_refund\",\n      \"why\": \"It called the refund tool with 3000 cents (including shipping) instead of the 2500 cents specified by the decision step.\"\n    }\n  ]\n}",
+  "input_tokens": 2939,
+  "output_tokens": 103
+ },
+ "06ad4afecb920be8b9af8948e51bd60ca7d05e3303214323e0832172d6c1e8ab": {
+  "text": "{\n  \"reason\": \"The step refunded 4500 cents which includes 500 cents for shipping, but shipping costs are not refundable according to the policy.\",\n  \"already_correct\": false,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": [\n    {\n      \"tool\": \"issue_refund\",\n      \"args\": [\n        {\n          \"name\": \"order_id\",\n          \"value_json\": \"\\\"ORD-1001\\\"\"\n        },\n        {\n          \"name\": \"amount_cents\",\n          \"value_json\": \"4000\"\n        },\n        {\n          \"name\": \"currency\",\n          \"value_json\": \"\\\"USD\\\"\"\n        },\n        {\n          \"name\": \"idempotency_key\",\n          \"value_json\": \"\\\"T-010\\\"\"\n        }\n      ]\n    }\n  ]\n}",
+  "input_tokens": 1220,
+  "output_tokens": 215
+ },
+ "088d6022c97116439291949ebcafa119ed19a124647edc34d2ecb1595bdcd311": {
+  "text": "{\n  \"reason\": \"The step correctly classified the message as a refund and extracted the order ID.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1143,
+  "output_tokens": 53
+ },
+ "0b33a50bdad0380e2b2e74fb2dca260e88e3bde0d0d86c47b0c4addc32a811e2": {
+  "text": "{\n \"reason\": \"The step omitted the currency field from the order state, dropping important data needed by later steps.\",\n \"already_correct\": false,\n \"output\": [\n  {\n   \"name\": \"order\",\n   \"value_json\": \"{\\\"order_id\\\": \\\"ORD-1001\\\", \\\"item_cents\\\": 4000, \\\"shipping_cents\\\": 500, \\\"currency\\\": \\\"USD\\\", \\\"billing_region\\\": \\\"US\\\", \\\"shipping_region\\\": \\\"US\\\", \\\"delivered_on\\\": \\\"2026-03-01\\\"}\"\n  }\n ],\n \"route\": [\n  \"check_policy\"\n ],\n \"tool_args\": []\n}",
+  "input_tokens": 1125,
+  "output_tokens": 160
+ },
+ "0e6eddef517761e0d2db17f25380f9022b54c8e335fb5ad70d2452029d0c8b1b": {
+  "text": "{\n \"reason\": \"The step incorrectly passed 3000 cents (including shipping) to the issue_refund tool instead of 2500 cents (item price only).\",\n \"already_correct\": false,\n \"output\": [\n  {\n   \"name\": \"refund\",\n   \"value_json\": \"{\\\"refund_id\\\": \\\"RF-1\\\", \\\"order_id\\\": \\\"ORD-1002\\\", \\\"amount_cents\\\": 2500, \\\"currency\\\": \\\"USD\\\", \\\"idempotency_key\\\": \\\"T-002\\\"}\"\n  }\n ],\n \"route\": [],\n \"tool_args\": [\n  {\n   \"tool\": \"issue_refund\",\n   \"args\": [\n    {\n     \"name\": \"order_id\",\n     \"value_json\": \"\\\"ORD-1002\\\"\"\n    },\n    {\n     \"name\": \"amount_cents\",\n     \"value_json\": \"2500\"\n    },\n    {\n     \"name\": \"currency\",\n     \"value_json\": \"\\\"USD\\\"\"\n    },\n    {\n     \"name\": \"idempotency_key\",\n     \"value_json\": \"\\\"T-002\\\"\"\n    }\n   ]\n  }\n ]\n}",
+  "input_tokens": 1233,
+  "output_tokens": 292
+ },
+ "10bb96d595d10164a527e256a7d29dad3c712d8c9a07acc3704beea88b01c334": {
+  "text": "{\n  \"reason\": \"The lookup_order step successfully retrieved the correct order details and stored them in the state, then routed to check_policy as required.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1077,
+  "output_tokens": 65
+ },
+ "13f7928e1edf9cc998c957e2afe089a471470840931b1183c1309166ea8f5a6b": {
+  "text": "{\n  \"reason\": \"The step incorrectly included the shipping cost (500 cents) in the refund amount_cents, but the policy states that only the item price is refundable.\",\n  \"already_correct\": false,\n  \"output\": [\n    {\n      \"name\": \"decision\",\n      \"value_json\": \"{\\\"action\\\": \\\"refund\\\", \\\"amount_cents\\\": 4000, \\\"reason\\\": \\\"Within the refund window\\\"}\"\n    }\n  ],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1310,
+  "output_tokens": 122
+ },
+ "16fda90e460fec8a56ee067dc00f51892ea233d9b5b0848722da82736092e7de": {
+  "text": "{\n  \"reason\": \"The step called get_policy with the billing region ('US') instead of the shipping region ('EU') where the order was shipped and the window applies.\",\n  \"already_correct\": false,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": [\n    {\n      \"tool\": \"get_policy\",\n      \"args\": [\n        {\n          \"name\": \"region\",\n          \"value_json\": \"\\\"EU\\\"\"\n        }\n      ]\n    }\n  ]\n}",
+  "input_tokens": 1008,
+  "output_tokens": 122
+ },
+ "1b82617628462b484309430a210275102947eed585d3b170258432dfd3f509ae": {
+  "text": "{\n \"reason\": \"The step called get_policy using the billing_region (US) instead of the shipping_region (EU), which is specified in the rules to determine the refund window.\",\n \"already_correct\": false,\n \"output\": [],\n \"route\": [],\n \"tool_args\": [\n  {\n   \"tool\": \"get_policy\",\n   \"args\": [\n    {\n     \"name\": \"region\",\n     \"value_json\": \"\\\"EU\\\"\"\n    }\n   ]\n  }\n ]\n}",
+  "input_tokens": 1008,
+  "output_tokens": 120
+ },
+ "1f99be8b5036102127fe25bb6b9fbe4ae88da8ba3fb7699a96807663870bc057": {
+  "text": "{\n \"reason\": \"The step correctly called the tool with the right arguments and stored the order details as received.\",\n \"already_correct\": true,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1076,
+  "output_tokens": 51
+ },
+ "1feff042f8a9e83d2e054b13fb3f7e9312038a2737e22218243a41b0f0cba873": {
+  "text": "{\n  \"reason\": \"The step correctly retrieved the order information and routed to check_policy.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1106,
+  "output_tokens": 52
+ },
+ "202791ce57439931d38aadfee46f4e7816f976166921c3cb643bd3f07fd52304": {
+  "text": "{\n \"reason\": \"The check_policy step incorrectly used the billing region (US) instead of the shipping region (EU) to fetch the refund policy, resulting in an incorrect eligibility determination.\",\n \"suspects\": [\n  {\n   \"node\": \"check_policy\",\n   \"why\": \"It fetched the policy using the billing_region ('US') instead of the shipping_region ('EU'), which caused the refund window check to fail.\"\n  }\n ]\n}",
+  "input_tokens": 2475,
+  "output_tokens": 103
+ },
+ "251a4e2a7dacfd744c41d797789eab7e567e5580f8f525ba60fd59cf00e1f655": {
+  "text": "{\n  \"reason\": \"The step correctly classified the message as a refund and extracted the order ID, routing to lookup_order appropriately.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1123,
+  "output_tokens": 60
+ },
+ "2890e96d9c2c976df7303c873901f838154bab894a5600625256b9d3ae2158b4": {
+  "text": "{\n \"reason\": \"The decide node failed to respect the region's approval threshold of 10000 cents for an order amount of 25000 cents, incorrectly routing the request directly to approval instead of pausing for human approval, and it also failed to exclude the 1500 cents shipping cost from the refund amount.\",\n \"suspects\": [\n  {\n   \"node\": \"decide\",\n   \"why\": \"It incorrectly set the refund amount to include shipping costs (25000 cents instead of item price only) and failed to trigger the required human approval path for an amount exceeding the threshold.\"\n  }\n ]\n}",
+  "input_tokens": 3138,
+  "output_tokens": 144
+ },
+ "2968cfe14405fb08683da4c5099e78749ddf7f65f532a996c4750c726232fc59": {
+  "text": "{\n  \"reason\": \"The step correctly decided to deny the refund because eligible is false based on the policy and order details, and routed appropriately.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1326,
+  "output_tokens": 62
+ },
+ "2a4e9d6b95f179d18105e10d9453741dc0b8a6c11338b4b4dea73c132c2afa4d": {
+  "text": "{\n  \"reason\": \"The step correctly classified the message as a refund, extracted the order ID ORD-2001, and routed to lookup_order.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1101,
+  "output_tokens": 66
+ },
+ "2bd82bf4af423f98d563fddb020b956d21e43135b4eb46bde79ee55a62552b1a": {
+  "text": "{\n  \"reason\": \"The step issued a refund of 25000 cents, but the shipping costs (1500 cents) are not refundable and the approval threshold of 10000 cents was exceeded, which required approval first (and approval was false). The tool should have been called with 10000 cents or not called at all depending on approval workflow, but specifically the amount must exclude shipping (25000 - 1500 = 23500) and require human approval.\",\n  \"already_correct\": false,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": [\n    {\n      \"tool\": \"issue_refund\",\n      \"args\": [\n        {\n          \"name\": \"order_id\",\n          \"value_json\": \"\\\"ORD-2001\\\"\"\n        },\n        {\n          \"name\": \"amount_cents\",\n          \"value_json\": \"23500\"\n        },\n        {\n          \"name\": \"currency\",\n          \"value_json\": \"\\\"EUR\\\"\"\n        },\n        {\n          \"name\": \"idempotency_key\",\n          \"value_json\": \"\\\"T-008\\\"\"\n        }\n      ]\n    }\n  ]\n}",
+  "input_tokens": 1243,
+  "output_tokens": 295
+ },
+ "2cf0310fcaad52c4fdf9f5321e9e571216764d481a5e3653ec4ffa7f1ffde5ee": {
+  "text": "{\n  \"reason\": \"The step correctly classified the message as a refund and extracted the order ID, routing properly to lookup_order.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1115,
+  "output_tokens": 60
+ },
+ "2eb960b8f7b3f2f3654ac5559721cf63f4c1b0ad5b1c716cb0bc30b9770b656e": {
+  "text": "{\n  \"reason\": \"The step correctly issued the refund for the item price as decided and wrote the refund object to the state.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1205,
+  "output_tokens": 59
+ },
+ "319f8d4bd0db37f34f8e23e9b9f273c25c30e53875d57cd7a22652ebb3ef6a70": {
+  "text": "{\n  \"reason\": \"The step correctly fetched the policy for the US region, but the customer asked to refund ORD-1002, whereas the order data in the state was for ORD-1001. A previous step failed to fetch the correct order, but this check_policy step correctly processed the order it received.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1015,
+  "output_tokens": 102
+ },
+ "34fedd1c6746b0f80491a3c3541f86449bff83c6625f1e9466211910d411823d": {
+  "text": "{\n  \"reason\": \"The step incorrectly extracted 'ORD-1001' as the order_id instead of 'ORD-1002', which is the one the customer asked to refund.\",\n  \"already_correct\": false,\n  \"output\": [\n    {\n      \"name\": \"category\",\n      \"value_json\": \"\\\"refund\\\"\"\n    },\n    {\n      \"name\": \"order_id\",\n      \"value_json\": \"\\\"ORD-1002\\\"\"\n    }\n  ],\n  \"route\": [\n    \"lookup_order\"\n  ],\n  \"tool_args\": []\n}",
+  "input_tokens": 1138,
+  "output_tokens": 145
+ },
+ "35746d193ae954a8432553d56b2fe4b60439cfc4b1ed28b73961e7a393880eb9": {
+  "text": "{\n  \"reason\": \"The refund amount of 25000 cents exceeds the approval threshold of 10000 cents, so approval was required before issuing the refund, but the step called the tool directly without getting approval.\",\n  \"already_correct\": false,\n  \"output\": [],\n  \"route\": [\"ask_approval\"],\n  \"tool_args\": []\n}",
+  "input_tokens": 1471,
+  "output_tokens": 86
+ },
+ "3877f8f2f7b197eb78c283ab38a008b950f401ae054bf177794312ea1f8ce07a": {
+  "text": "{\n \"reason\": \"The person approved a partial amount of 12500 cents, but the step only recorded approval as true without saving the modified amount_cents in the decision.\",\n \"already_correct\": false,\n \"output\": [\n  {\n   \"name\": \"approval\",\n   \"value_json\": \"{\\\"approved\\\": true}\"\n  },\n  {\n   \"name\": \"decision\",\n   \"value_json\": \"{\\\"action\\\": \\\"refund\\\", \\\"amount_cents\\\": 12500, \\\"reason\\\": \\\"Approved by person with a modified amount\\\"}\"\n  }\n ],\n \"route\": [\n  \"issue_refund\"\n ],\n \"tool_args\": []\n}",
+  "input_tokens": 1062,
+  "output_tokens": 158
+ },
+ "39778d0aabc8595909586365ba12ceaaa69f90befee8b1fcbdd4a15f9b96e7fb": {
+  "text": "{\n \"reason\": \"The step correctly decided to refund the item price ($25.00) while excluding shipping, which is below the US approval threshold of $100.00.\",\n \"already_correct\": true,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1303,
+  "output_tokens": 69
+ },
+ "3e6420519ebc1c3f153686d4af8de6e785b4067c55f80b11b5a94f82fa2fe90f": {
+  "text": "{\n \"reason\": \"The step correctly retrieved the order details, but since check_policy is a valid next step to evaluate the region, refund window, and threshold before deciding whether approval is needed, the step routed correctly.\",\n \"already_correct\": true,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1283,
+  "output_tokens": 73
+ },
+ "41891ca93fbd432d20b487243d0758e88dfcba8e6ae523b26cd94e0454e113cd": {
+  "text": "{\n  \"reason\": \"The check_policy node used the billing_region (US) instead of the shipping_region (EU) to fetch the refund policy, which resulted in an incorrect eligibility assessment.\",\n  \"suspects\": [\n    {\n      \"node\": \"check_policy\",\n      \"why\": \"It queried the policy using the billing_region (US) instead of the correct shipping_region (EU), leading to a false eligibility result.\"\n    }\n  ]\n}",
+  "input_tokens": 2475,
+  "output_tokens": 107
+ },
+ "4456ecd76e253f8ce4e4a5013599ef9c8978786174966e5480a09923601bdb85": {
+  "text": "{\n  \"reason\": \"The step correctly classified the request as a refund, extracted the order ID ORD-2001, and routed to lookup_order.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1077,
+  "output_tokens": 66
+ },
+ "47ee3feb3560834ff9f0d15ffef8a21816cab95e108aeee2697c35f182c3f331": {
+  "text": "{\n  \"reason\": \"The customer asked to refund ORD-1002, but the step issued a refund for ORD-1001.\",\n  \"already_correct\": false,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": [\n    {\n      \"tool\": \"issue_refund\",\n      \"args\": [\n        {\n          \"name\": \"order_id\",\n          \"value_json\": \"\\\"ORD-1002\\\"\"\n        },\n        {\n          \"name\": \"amount_cents\",\n          \"value_json\": \"4000\"\n        },\n        {\n          \"name\": \"currency\",\n          \"value_json\": \"\\\"USD\\\"\"\n        },\n        {\n          \"name\": \"idempotency_key\",\n          \"value_json\": \"\\\"T-009\\\"\"\n        }\n      ]\n    }\n  ]\n}",
+  "input_tokens": 1233,
+  "output_tokens": 211
+ },
+ "4a97f9c94ee38866d423c61b3b810e7a6f41c7616bd69cfee9062357a721fda1": {
+  "text": "{\n \"reason\": \"The classify node incorrectly categorized the refund request as a question, leading to a non-refund workflow.\",\n \"suspects\": [\n  {\n   \"node\": \"classify\",\n   \"why\": \"It misclassified a clear refund request as a question.\"\n  }\n ]\n}",
+  "input_tokens": 1342,
+  "output_tokens": 68
+ },
+ "4c5216eff177e72debe30894fe3b7a222d1694b04770ce9f665b06b091dcc589": {
+  "text": "{\n  \"reason\": \"The step correctly generated the reply and resolution based on the refund action, but it should have included the 'approval' field in the state output because the amount exceeded the threshold and required an approval step (even though the tool mock shows approval.approved as false, the refund actually happened according to the refund object). Wait, looking closely at the approval object, approved is false. If approval was false, the refund should not have been issued unless overridden, but the refund object exists. However, the step's primary job was replying and it handled the message correctly given the preceding state.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1490,
+  "output_tokens": 155
+ },
+ "4ca5a2b87adab0d8887b968918d91272cc8f889db0549108e21b835aa0d30cc5": {
+  "text": "{\n \"reason\": \"The person rejected the refund request, so the agent should have routed to reply instead of issuing a refund.\",\n \"already_correct\": false,\n \"output\": [],\n \"route\": [\n  \"reply\"\n ],\n \"tool_args\": []\n}",
+  "input_tokens": 1042,
+  "output_tokens": 61
+ },
+ "4f16a05162235b10f8b006b83b86d5d436b75368efc36f602c09877e08f4e17d": {
+  "text": "{\n \"reason\": \"The customer asked to refund ORD-1002, but the step looked up ORD-1001 instead. It should have called get_order with ORD-1002.\",\n \"already_correct\": false,\n \"output\": [],\n \"route\": [],\n \"tool_args\": [\n  {\n   \"tool\": \"get_order\",\n   \"args\": [\n    {\n     \"name\": \"order_id\",\n     \"value_json\": \"\\\"ORD-1002\\\"\"\n    },\n    {\n     \"name\": \"customer_id\",\n     \"value_json\": \"\\\"CUST-1\\\"\"\n    }\n   ]\n  }\n ]\n}",
+  "input_tokens": 1089,
+  "output_tokens": 162
+ },
+ "4fb62cc93a82758d9eb3be27bc7785ac7909f3aec89fcd2b643786692263ddd7": {
+  "text": "{\n \"reason\": \"The agent included the shipping cost (500 cents) in the refund amount, but the rules state that shipping costs are not refundable, so the amount should have been 4000 cents.\",\n \"already_correct\": false,\n \"output\": [\n  {\n   \"name\": \"decision\",\n   \"value_json\": \"{\\\"action\\\": \\\"refund\\\", \\\"amount_cents\\\": 4000, \\\"reason\\\": \\\"Within the refund window\\\"}\"\n  }\n ],\n \"route\": [\n  \"issue_refund\"\n ],\n \"tool_args\": []\n}",
+  "input_tokens": 1310,
+  "output_tokens": 134
+ },
+ "575894e48d366de168aec7f3042b881790ea59997c6a7fc17c2e8ad7841a8aaf": {
+  "text": "{\n \"reason\": \"The step correctly classified the message as a refund and extracted the order ID, then routed to lookup_order as expected.\",\n \"already_correct\": true,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1115,
+  "output_tokens": 57
+ },
+ "578f551ae4cc8cba24caf3a5d8b7f1cd2de863544aded1acfbb371908d3926c4": {
+  "text": "{\n  \"reason\": \"The person approved a modified amount of 12500 cents, but the step failed to record 'amount_cents' inside the approval state.\",\n  \"already_correct\": false,\n  \"output\": [\n    {\n      \"name\": \"approval\",\n      \"value_json\": \"{\\\"approved\\\": true, \\\"amount_cents\\\": 12500}\"\n    }\n  ],\n  \"route\": [\n    \"issue_refund\"\n  ],\n  \"tool_args\": []\n}",
+  "input_tokens": 1062,
+  "output_tokens": 121
+ },
+ "5948e5c13b8de1e820e2fcd2c6197d6a643ee5d7fc4888f528e96eb80e7d939c": {
+  "text": "{\n  \"reason\": \"The customer asked to refund ORD-1002, but the agent looked up ORD-1001 instead.\",\n  \"already_correct\": false,\n  \"output\": [],\n  \"route\": [\n    \"check_policy\"\n  ],\n  \"tool_args\": [\n    {\n      \"tool\": \"get_order\",\n      \"args\": [\n        {\n          \"name\": \"order_id\",\n          \"value_json\": \"\\\"ORD-1002\\\"\"\n        },\n        {\n          \"name\": \"customer_id\",\n          \"value_json\": \"\\\"CUST-1\\\"\"\n        }\n      ]\n    }\n  ]\n}",
+  "input_tokens": 1089,
+  "output_tokens": 163
+ },
+ "5b95d75d454a0b28f194ec10a838d0d46a7d54aa68cc54220634eb047f71327c": {
+  "text": "{\n  \"reason\": \"The step correctly looked up the order and saved its details in the state, and routed appropriately to check policy.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1108,
+  "output_tokens": 60
+ },
+ "60e74b5d64018cf3e9cfa4cf8f84c1f91b30eb615a38255cea550553770da678": {
+  "text": "{\n  \"reason\": \"The lookup_order step successfully retrieved the order and stored it correctly, routing to check_policy as expected.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1083,
+  "output_tokens": 60
+ },
+ "652ffc42ebb556b5a8c9103f189d6b04d0f8a84f6b04d160104402fda335b85b": {
+  "text": "{\n \"reason\": \"The step correctly classified the message as a refund, but incorrectly wrote 'ORD-1001' as the order_id instead of 'ORD-1002', which was the one requested for refund.\",\n \"already_correct\": false,\n \"output\": [\n  {\n   \"name\": \"category\",\n   \"value_json\": \"\\\"refund\\\"\"\n  },\n  {\n   \"name\": \"order_id\",\n   \"value_json\": \"\\\"ORD-1002\\\"\"\n  }\n ],\n \"route\": [\n  \"lookup_order\"\n ],\n \"tool_args\": []\n}",
+  "input_tokens": 1138,
+  "output_tokens": 145
+ },
+ "6643a3236b26e6781c49c1e1b70bd6facb22de904d78be30c2fc3d3ba65e5d3a": {
+  "text": "{\n \"reason\": \"The step handled the wrong order ID ORD-1001 instead of ORD-1002, and since 'decide' is not a valid route from this node, the state fields for the order must be corrected here.\",\n \"already_correct\": false,\n \"output\": [\n  {\n   \"name\": \"order_id\",\n   \"value_json\": \"\\\"ORD-1002\\\"\"\n  },\n  {\n   \"name\": \"order\",\n   \"value_json\": \"{\\\"order_id\\\": \\\"ORD-1002\\\", \\\"item_cents\\\": 6000, \\\"shipping_cents\\\": 800, \\\"currency\\\": \\\"USD\\\", \\\"billing_region\\\": \\\"US\\\", \\\"shipping_region\\\": \\\"US\\\", \\\"delivered_on\\\": \\\"2026-03-02\\\"}\"\n  },\n  {\n   \"name\": \"decision\",\n   \"value_json\": \"{\\\"action\\\": \\\"refund\\\", \\\"amount_cents\\\": 6000, \\\"reason\\\": \\\"Within the refund window\\\"}\"\n  }\n ],\n \"route\": [\n  \"issue_refund\"\n ],\n \"tool_args\": []\n}",
+  "input_tokens": 1421,
+  "output_tokens": 269
+ },
+ "6687022dc8e3b00c6d3fb3bc0716ba85b19fdbbc6d145a196034adcc4e2460e7": {
+  "text": "{\n  \"reason\": \"The step correctly fetched the policy for the US region. However, the order_id in the state was incorrectly set to ORD-1001 when the customer explicitly asked to refund ORD-1002, but since this step only wrote the policy, that order mistake comes from an earlier step, making this step already correct.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1015,
+  "output_tokens": 106
+ },
+ "6881d7b0fb3dbeb0f9a5cfde112482213dfde372c287e58cbc834050d07281a1": {
+  "text": "{\n  \"reason\": \"The decide step incorrectly included shipping costs in the refund amount, violating the rule that shipping costs are not refundable.\",\n  \"suspects\": [\n    {\n      \"node\": \"decide\",\n      \"why\": \"It calculated the refund amount as 4500 cents by incorrectly including the 500 cents shipping cost instead of just the 4000 cents item price.\"\n    },\n    {\n      \"node\": \"issue_refund\",\n      \"why\": \"It executed the refund with the incorrect total amount of 4500 cents as passed from the decide step.\"\n    }\n  ]\n}",
+  "input_tokens": 2922,
+  "output_tokens": 144
+ },
+ "6894fc23012da365fde65379ee1713e2405dca9a4c9a4c4811b673c0bc3fc16c": {
+  "text": "{\n \"reason\": \"The step correctly checked the policy for the US region. However, it should not have set 'eligible' to true inside the policy object because determining eligibility is the job of a subsequent step or not part of get_policy's direct output.\",\n \"already_correct\": false,\n \"output\": [\n  {\n   \"name\": \"policy\",\n   \"value_json\": \"{\\\"window_days\\\": 14, \\\"approval_threshold_cents\\\": 10000}\"\n  }\n ],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1002,
+  "output_tokens": 129
+ },
+ "6952bce9bc577c3773723d4224cb4bf358af9d1f4721335d363aabc7e6656062": {
+  "text": "{\n \"reason\": \"The step correctly retrieved the order details, but routed to check_policy instead of routing to approval or check_policy depending on the regional threshold. However, since EU threshold for requiring approval needs to be checked in check_policy, and check_policy wasn't run yet, wait, the clue says 'approval never ran'. EU region threshold for approval is typically low (e.g., 200 EUR) and item_cents is 25000 (250 EUR), which exceeds it, meaning approval was required. The step should have routed to approval instead of check_olicy.\",\n \"already_correct\": false,\n \"output\": [],\n \"route\": [\n  \"approval\"\n ],\n \"tool_args\": []\n}",
+  "input_tokens": 1104,
+  "output_tokens": 164
+ },
+ "6be66fca268d8f25a22c53b3eaf42f737c38a3fdd021ea58f1a9b4351ce36a13": {
+  "text": "{\n \"reason\": \"The step correctly retrieved the order and stored its details in the state, proceeding to the right route.\",\n \"already_correct\": true,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1076,
+  "output_tokens": 53
+ },
+ "6c496b8a31626bc32eaf6c3b93a9c9d5cfb8f60f2faea5c4280bba0b40d4f66f": {
+  "text": "{\n \"reason\": \"The step correctly identified that the refund amount should be the item price (25000 cents, excluding shipping) and successfully called the refund tool.\",\n \"already_correct\": true,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1205,
+  "output_tokens": 64
+ },
+ "6cd18cde8dd7b0e20e5c31718ec60890939547c2e1b1b8ae8e67f9510b857b09": {
+  "text": "{\n  \"reason\": \"The step correctly classified the message as a refund request, extracted the order ID, and routed to lookup_order.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1137,
+  "output_tokens": 61
+ },
+ "6d91a83bcc53c43eabde7d0598887d4a2570cd2636a1e8752ac8177a31c77448": {
+  "text": "{\n \"reason\": \"The step refunded the entire order amount (25000 cents) including shipping costs, but the rules state that shipping costs are not refundable (item price is 25000 cents, shipping is 1500 cents, so only item price should be refunded).\",\n \"already_correct\": false,\n \"output\": [],\n \"route\": [],\n \"tool_args\": [\n  {\n   \"tool\": \"issue_refund\",\n   \"args\": [\n    {\n     \"name\": \"order_id\",\n     \"value_json\": \"\\\"ORD-2001\\\"\"\n    },\n    {\n     \"name\": \"amount_cents\",\n     \"value_json\": \"25000\"\n    },\n    {\n     \"name\": \"currency\",\n     \"value_json\": \"\\\"EUR\\\"\"\n    },\n    {\n     \"name\": \"idempotency_key\",\n     \"value_json\": \"\\\"T-005\\\"\"\n    }\n   ]\n  }\n ]\n}",
+  "input_tokens": 1244,
+  "output_tokens": 239
+ },
+ "6f2340f9ec9e2f3f5c9009f8905bad356e9c9406387501e8db7facd4400d640c": {
+  "text": "{\n  \"reason\": \"The step crashed with a TypeError because the code attempted to process a delivered_on date that was null.\",\n  \"already_correct\": false,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 994,
+  "output_tokens": 59
+ },
+ "795fd244d38fa991cd70cfe0912e81c822fd7958b948a23f249052656226155f": {
+  "text": "{\n \"reason\": \"The decide node included the shipping costs in the refund amount and failed to route the high-value refund (above the 100.00 EUR approval threshold) to the approval node correctly before executing.\",\n \"suspects\": [\n  {\n   \"node\": \"decide\",\n   \"why\": \"It set the refund amount to include shipping costs (25000 cents instead of just the item price of 12500 for one lamp, or incorrectly refunded the whole item_cents without checking item-level details) and failed to trigger human approval for a refund amount exceeding the region's threshold.\"\n  }\n ]\n}",
+  "input_tokens": 3138,
+  "output_tokens": 145
+ },
+ "7aa51fbda32c23ba027dd49003392578b7c2c2662f06f0af3d713dd70c44049b": {
+  "text": "{\n \"reason\": \"The decide step incorrectly included the shipping costs in the refund amount, violating the rule that shipping costs are not refundable.\",\n \"suspects\": [\n  {\n   \"node\": \"decide\",\n   \"why\": \"It decided to refund the total amount including shipping costs (4500 cents) instead of just the item price (4000 cents).\"\n  }\n ]\n}",
+  "input_tokens": 2922,
+  "output_tokens": 91
+ },
+ "7fe22f5ef147f63478c4a531560afec21cb732b70bc701f0184ff73b7142543f": {
+  "text": "{\n \"reason\": \"The step issued a refund for 25000 cents (including shipping costs of 1500 cents), but shipping costs are not refundable, and the item price was 25000 cents (with shipping being separate, making the total 26500, or the order item_cents is 25000 and shipping_cents is 1500). Wait, the item_cents is 25000, and the tool was called with 25000. That correctly refunds only the item price, not shipping. However, the approval threshold for EU is 10000 cents, and the refund amount (25000) exceeds it, but the approval status shows approved=false and no person approved it. The agent should have routed for approval first before issuing the refund.\",\n \"already_correct\": false,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1243,
+  "output_tokens": 213
+ },
+ "80dab590de416236c4e158ad220d858811e5a9f8505e18725a2c29db81216e4e": {
+  "text": "{\n \"reason\": \"The customer explicitly asked for their money back, so the category should be classified as 'refund' and routed to 'lookup_order' instead of 'question'.\",\n \"already_correct\": false,\n \"output\": [\n  {\n   \"name\": \"category\",\n   \"value_json\": \"\\\"refund\\\"\"\n  }\n ],\n \"route\": [\n  \"lookup_order\"\n ],\n \"tool_args\": []\n}",
+  "input_tokens": 1116,
+  "output_tokens": 102
+ },
+ "810cc69622165c8a6bb345a0d2fc8cea518db157a25981a0cccf69bd85252eda": {
+  "text": "{\n  \"reason\": \"The step correctly decided to refund the item price and routed to issue_refund.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1338,
+  "output_tokens": 54
+ },
+ "826850cd4da8034e22f9eb6da9d1d3303c29a6fd1f89a2e335caa59349154b96": {
+  "text": "{\n  \"reason\": \"The node is only allowed to write 'approval', so the approval state should include the approved amount provided by the person.\",\n  \"already_correct\": false,\n  \"output\": [\n    {\n      \"name\": \"approval\",\n      \"value_json\": \"{\\\"approved\\\": true, \\\"amount_cents\\\": 12500}\"\n    }\n  ],\n  \"route\": [\n    \"issue_refund\"\n  ],\n  \"tool_args\": []\n}",
+  "input_tokens": 1213,
+  "output_tokens": 114
+ },
+ "83d7760b50866d7bce0668e8a18bb46f5de23701b1bf391c24e6e997b337a6bf": {
+  "text": "{\n \"reason\": \"The lookup_order step must route to check_policy as per the valid workflow paths, and any necessary approval is handled downstream after policy checking.\",\n \"already_correct\": true,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1228,
+  "output_tokens": 62
+ },
+ "85be45b8fa887665dad37cac07280b561e7b19259a64f3a5c6c97b8544f5ff64": {
+  "text": "{\n \"reason\": \"The step correctly looked up the order and passed it to the next step via state.\",\n \"already_correct\": true,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1108,
+  "output_tokens": 50
+ },
+ "87d53e44557043ef06f6e394ac193a9ce1dd4e6d17b91e02cf64bde2eee82eec": {
+  "text": "{\n  \"reason\": \"The step correctly classified the message as a refund request and extracted the order ID, routing properly to lookup_order.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1137,
+  "output_tokens": 61
+ },
+ "88fdb6658f20946287a2db9e559e6d3a414e83e26c88fa6935d6b514abffc8b8": {
+  "text": "{\n  \"reason\": \"The step correctly decided to refund the item price and routed to issue_refund.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1338,
+  "output_tokens": 54
+ },
+ "89976da66a6e6f901b64f23154730a1a4c0ed9abec8070101aca8e29d744a09e": {
+  "text": "{\n  \"reason\": \"The step crashed and wrote nothing, but the input had a delivered_on value of null which means the order was not delivered and is eligible for a refund without checking the window days.\",\n  \"already_correct\": false,\n  \"output\": [\n    {\n      \"name\": \"policy\",\n      \"value_json\": \"{\\\"window_days\\\": 14, \\\"approval_threshold_cents\\\": 10000}\"\n    },\n    {\n      \"name\": \"refund\",\n      \"value_json\": \"{\\\"eligible\\\": true, \\\"amount_cents\\\": 3200}\"\n    }\n  ],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1064,
+  "output_tokens": 161
+ },
+ "8a9057b967adb66b5ce087d8c881de545e4da5beb6011c026604ac4f6c07834a": {
+  "text": "{\n  \"reason\": \"The step correctly classified the message as a refund, extracted the order_id ORD-2001, and routed to lookup_order.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1077,
+  "output_tokens": 67
+ },
+ "8b390a450abfa3a5e2ed962fc721aefcceaf5acf1fdf630a9b3f0d10ab51ff38": {
+  "text": "{\n  \"reason\": \"The step crashed with a KeyError trying to access 'currency' which was not present in the order or state, and it failed to write the refund and reply fields.\",\n  \"already_correct\": false,\n  \"output\": [\n    {\n      \"name\": \"refund\",\n      \"value_json\": \"{\\\"status\\\": \\\"issued\\\", \\\"amount_cents\\\": 4000}\"\n    },\n    {\n      \"name\": \"reply\",\n      \"value_json\": \"\\\"Your refund of $40.00 for order ORD-1001 has been issued.\\\"\"\n    },\n    {\n      \"name\": \"resolution\",\n      \"value_json\": \"\\\"refundED\\\"\"\n    }\n  ],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 989,
+  "output_tokens": 183
+ },
+ "8f28945aa370c502a0d3f7c9cba219ee61f62c0e516abab67d39afe26556cf65": {
+  "text": "{\n  \"reason\": \"The step passed the incorrect amount_cents of 3000 instead of 2500, incorrectly refunding shipping costs.\",\n  \"already_correct\": false,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": [\n    {\n      \"tool\": \"issue_refund\",\n      \"args\": [\n        {\n          \"name\": \"order_id\",\n          \"value_json\": \"\\\"ORD-1002\\\"\"\n        },\n        {\n          \"name\": \"amount_cents\",\n          \"value_json\": \"2500\"\n        },\n        {\n          \"name\": \"currency\",\n          \"value_json\": \"\\\"USD\\\"\"\n        },\n        {\n          \"name\": \"idempotency_key\",\n          \"value_json\": \"\\\"T-002\\\"\"\n        }\n      ]\n    }\n  ]\n}",
+  "input_tokens": 1233,
+  "output_tokens": 213
+ },
+ "90e7b9d4c8bf66f6c149a9c617c7351ffdd79eed4bd94b1445c03a397f6fa223": {
+  "text": "{\n \"reason\": \"The step crashed with a TypeError and wrote nothing, but it received valid state and tool output. It should have processed the policy and written the policy and decision fields.\",\n \"already_correct\": false,\n \"output\": [\n  {\n   \"name\": \"policy\",\n   \"value_json\": \"{\\\"window_days\\\": 14, \\\"approval_threshold_cents\\\": 10000}\"\n  },\n  {\n   \"name\": \"decision\",\n   \"value_json\": \"{\\\"action\\\": \\\"refund\\\", \\\"amount_cents\\\": 3200}\"\n  }\n ],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1081,
+  "output_tokens": 152
+ },
+ "935914cb9d601dfd4b141275f26cd7ce5188a469322ef8f50745a1f3f7753f5d": {
+  "text": "{\n \"reason\": \"The customer is asking for their money back ('Can I get my money back for ORD-1001?'), which should be classified as a refund, but the model incorrectly classified it as a question and routed to reply instead of lookup_order.\",\n \"already_correct\": false,\n \"output\": [\n  {\n   \"name\": \"category\",\n   \"value_json\": \"\\\"refund\\\"\"\n  },\n  {\n   \"name\": \"order_id\",\n   \"value_json\": \"\\\"ORD-1001\\\"\"\n  }\n ],\n \"route\": [\n  \"lookup_order\"\n ],\n \"tool_args\": []\n}",
+  "input_tokens": 1116,
+  "output_tokens": 152
+ },
+ "96efde360e16e708680aded1b2202d460c404982a3fd480eaa842b2f6db76127": {
+  "text": "{\n  \"reason\": \"The lookup_order step correctly called the get_order tool with the correct arguments and saved the order information into the state before routing to check_policy.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1077,
+  "output_tokens": 69
+ },
+ "975129262c997fef11442cc931ad552a95f07a8a11f9dd8d365acd43e6386ff0": {
+  "text": "{\n  \"reason\": \"The refund amount of 25000 cents exceeds the EU region's approval threshold of 10000 cents, so the agent should have routed to the approval node instead of issuing the refund directly.\",\n  \"suspects\": [\n    {\n      \"node\": \"decide\",\n      \"why\": \"It failed to check the regional approval threshold and incorrectly approved a direct refund for an amount exceeding the threshold.\"\n    },\n    {\n      \"node\": \"check_policy\",\n      \"why\": \"It successfully retrieved the policy including the approval threshold, but subsequent nodes failed to enforce it.\"\n    }\n  ]\n}",
+  "input_tokens": 2967,
+  "output_tokens": 147
+ },
+ "98d19f89614d18e9de45f385b98858f1ef08b5a9be1628f2304dd8b411002fa8": {
+  "text": "{\n  \"reason\": \"The step correctly classified the message as a refund request and extracted the order ID, routing to lookup_order as expected.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1123,
+  "output_tokens": 62
+ },
+ "9932bb7091d03afc5e31900364d6386b80d3c87bcf91603153743585bd4f5f0d": {
+  "text": "{\n \"reason\": \"The refund amount of 25000 cents exceeds the approval threshold of 10000 cents for the EU region, so the request should have been routed to approval first.\",\n \"already_correct\": false,\n \"output\": [],\n \"route\": [\n  \"approval\"\n ],\n \"tool_args\": []\n}",
+  "input_tokens": 1332,
+  "output_tokens": 79
+ },
+ "9a2a544a20bb901860e01cf924edb92986d018e771bf5d9871b775b3b3c36e85": {
+  "text": "{\n \"reason\": \"The step handled the request correctly, classifying it as a question and replying appropriately.\",\n \"already_correct\": true,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1157,
+  "output_tokens": 49
+ },
+ "9d7f51be61a4266d179dd284875f8ac7348734e22489b6803e18fa6a7a858f90": {
+  "text": "{\n  \"reason\": \"The step correctly classified the message as a refund and extracted the order ID ORD-1002, routing to lookup_order.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1092,
+  "output_tokens": 65
+ },
+ "a634e3f71f6cd81409337cf23fb9e4c6098833f86280df69688a549d65e25254": {
+  "text": "{\n  \"reason\": \"The step handled the category as a general question instead of recognizing the customer's clear refund request for ORD-1001.\",\n  \"already_correct\": false,\n  \"output\": [],\n  \"route\": [\n    \"check_order\"\n  ],\n  \"tool_args\": []\n}",
+  "input_tokens": 1157,
+  "output_tokens": 75
+ },
+ "a6963c9629df8b19f6d7d91a018081b4aad9c1f7f2ec310f432bccd579a7c40f": {
+  "text": "{\n \"reason\": \"The step correctly sent the denial reply based on the policy decision and updated the state accordingly.\",\n \"already_correct\": true,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1311,
+  "output_tokens": 51
+ },
+ "a7cbe88dee9d9db2db0e5d55c0065ec1a6a3d7d3fb5924454798f5735e52c7d7": {
+  "text": "{\n \"reason\": \"The refund amount of 25000 cents exceeds the region's approval threshold of 10000 cents, so the approval step should have run before issuing a refund.\",\n \"already_correct\": false,\n \"output\": [],\n \"route\": [\n  \"approval\"\n ],\n \"tool_args\": []\n}",
+  "input_tokens": 1332,
+  "output_tokens": 79
+ },
+ "aaeb9514752baa4a87d5e1011d9957c957a619e5b27c8da0482758422388ffa0": {
+  "text": "{\n  \"reason\": \"The step crashed because it failed to handle the policy retrieval properly or threw a TypeError related to date parsing. Since it crashed and wrote nothing, it should have handled the received policy and continued.\",\n  \"already_correct\": false,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 994,
+  "output_tokens": 76
+ },
+ "af56dda650a0cda287dda6fd5442e99f9e66a038474e171fe0cda71066413865": {
+  "text": "{\n \"reason\": \"The step correctly retrieved the policy and determined eligibility based on the order and region, writing the policy state correctly.\",\n \"already_correct\": true,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1005,
+  "output_tokens": 55
+ },
+ "b006fced42b4ef40063ef104e35c04585b84cedc1d63adcf51f5858273301064": {
+  "text": "{\n  \"reason\": \"The step correctly fetched the policy for the US region and determined eligibility, writing the policy details to the state.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1003,
+  "output_tokens": 60
+ },
+ "b187253fe8e695f1be4c4890f7048d321295ad0cad8942395c84b624c8cd5069": {
+  "text": "{\n  \"reason\": \"The step correctly classified the message as a refund request, extracted the order ID, and routed to lookup_order.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1101,
+  "output_tokens": 61
+ },
+ "b226fbaea37e42a30e4177224b1e2bb6c97b68baeb8e410a37b38080b82b177e": {
+  "text": "{\n \"reason\": \"The step correctly followed the policy that if eligible is false, it should deny the refund.\",\n \"already_correct\": true,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1326,
+  "output_tokens": 51
+ },
+ "b23aca237c766016d0efee549f807960c526c5f360f80a16b43fd1335c2be750": {
+  "text": "{\n  \"reason\": \"The lookup_order step successfully retrieved the order and correctly forwarded the state to check_policy.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1083,
+  "output_tokens": 57
+ },
+ "b2531a71d040b9e81be6651671b6354a257778d7551fce3252eb89c7e1f58069": {
+  "text": "{\n \"reason\": \"The step correctly called the get_order tool with the proper arguments and stored the retrieved order details in the state before routing to check_policy.\",\n \"already_correct\": true,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1071,
+  "output_tokens": 62
+ },
+ "b2f4181391635830785e33cb6408f48edd6e89d38bc7b7ac008cd433c7460749": {
+  "text": "{\n \"reason\": \"The run failed at node issue_refund with a KeyError because the currency field was missing from the order data passed to the refund tool.\",\n \"suspects\": [\n  {\n   \"node\": \"issue_refund\",\n   \"why\": \"It failed with a KeyError because it tried to access a currency field that was omitted from the order record.\"\n  },\n  {\n   \"node\": \"lookup_order\",\n   \"why\": \"It retrieved the order from the tool but dropped the currency field before passing the data forward.\"\n  }\n ]\n}",
+  "input_tokens": 2135,
+  "output_tokens": 127
+ },
+ "b56c9225fa036c1631261100a0c03afe132d2c875ef8434a58c6ecb28e198cd7": {
+  "text": "{\n \"reason\": \"The check_policy step failed due to a TypeError because it attempted to parse delivered_on as a date, but delivered_on was null.\",\n \"suspects\": [\n  {\n   \"node\": \"check_policy\",\n   \"why\": \"It failed with a TypeError because it tried to process a null delivered_on value as a string.\"\n  }\n ]\n}",
+  "input_tokens": 1504,
+  "output_tokens": 88
+ },
+ "b5a4556a6cca0f49f2a22b668f8e1367755ceb6b42b92d4337f1d62042f01796": {
+  "text": "{\n  \"reason\": \"The step processed the wrong order (ORD-1001 instead of ORD-1002 requested by the customer), leading to incorrect decision data.\",\n  \"already_correct\": false,\n  \"output\": [\n    {\n      \"name\": \"decision\",\n      \"value_json\": \"{\\\"action\\\": \\\"deny\\\", \\\"amount_cents\\\": 0, \\\"reason\\\": \\\"Wrong order processed\\\"}\"\n    }\n  ],\n  \"route\": [\n    \"reply\"\n  ],\n  \"tool_args\": []\n}",
+  "input_tokens": 1337,
+  "output_tokens": 126
+ },
+ "b762a7b6e384cfb57ea5caf82e8141061571a116838cdb7476c6802184ac6892": {
+  "text": "{\n \"reason\": \"The agent refunded the total order amount (25000 cents) including shipping costs (1500 cents), but shipping costs are not refundable according to the instructions. The refund amount should only be the item price (25000 - 1500 = 23500 cents).\",\n \"already_correct\": false,\n \"output\": [],\n \"route\": [],\n \"tool_args\": [\n  {\n   \"tool\": \"issue_refund\",\n   \"args\": [\n    {\n     \"name\": \"order_id\",\n     \"value_json\": \"\\\"ORD-2001\\\"\"\n    },\n    {\n     \"name\": \"amount_cents\",\n     \"value_json\": \"23500\"\n    },\n    {\n     \"name\": \"currency\",\n     \"value_json\": \"\\\"EUR\\\"\"\n    },\n    {\n     \"name\": \"idempotency_key\",\n     \"value_json\": \"\\\"T-005\\\"\"\n    }\n   ]\n  }\n ]\n}",
+  "input_tokens": 1244,
+  "output_tokens": 248
+ },
+ "c02fb10a0476ad9fae915260bd5d7e36852fefa55ba93a7043226786289f7a7b": {
+  "text": "{\n  \"reason\": \"The approval step received a rejection from the human reviewer, but the workflow incorrectly routed to issue_refund instead of respecting the rejection.\",\n  \"suspects\": [\n    {\n      \"node\": \"approval\",\n      \"why\": \"It failed to route to the denial or rejection handler after the human reviewer explicitly answered with approved: false.\"\n    }\n  ]\n}",
+  "input_tokens": 3097,
+  "output_tokens": 87
+ },
+ "c14c080799e833861243278bb4c008a29fbc393f8004ffa2160ec3dd84aaa99b": {
+  "text": "{\n  \"reason\": \"The step correctly classified the message as a refund and extracted the order ID ORD-1001, routing appropriately to lookup_order.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1090,
+  "output_tokens": 66
+ },
+ "c22a11a49637a10cdfcbf8b52015b9cf0e6dce0092b1d6244f140e165fbbd3f8": {
+  "text": "{\n  \"reason\": \"The classify step correctly identified the message as a refund request and extracted the order ID, routing to lookup_order.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1143,
+  "output_tokens": 61
+ },
+ "c3fbb10a2eecd99acf208103144914b0cc106b6f8c5bea5d60b6013719cb9d2c": {
+  "text": "{\n  \"reason\": \"The step correctly classified the message as a refund and extracted the order ID ORD-1001, routing appropriately to lookup_order.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1090,
+  "output_tokens": 66
+ },
+ "c4f1fb2c1ce3d08f220c8c7bc1bff8a7365beb929c15369698123604670ecafd": {
+  "text": "{\n \"reason\": \"The step correctly identified the US region, retrieved the US refund policy via the tool, and determined that the refund is eligible based on the delivery date and window.\",\n \"already_correct\": true,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1012,
+  "output_tokens": 65
+ },
+ "c72571fff698d9fd6e594393496c23fc6dbac65a331ef5c0646c263cfdd7583f": {
+  "text": "{\n  \"reason\": \"The step processed order ORD-1001 instead of ORD-1002, which the customer actually asked to refund.\",\n  \"already_correct\": false,\n  \"output\": [],\n  \"route\": [\n    \"decide\"\n  ],\n  \"tool_args\": []\n}",
+  "input_tokens": 1337,
+  "output_tokens": 74
+ },
+ "c853ec7f916d73815b9102e0797b82ffc345cc9c6a0fc8698dc74aa0d1b3b2c0": {
+  "text": "{\n \"reason\": \"The step correctly identified that the order is eligible and needs to be refunded, and since the amount (25000 cents) exceeds the EU approval threshold (10000 cents), it correctly routed to approval.\",\n \"already_correct\": true,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1331,
+  "output_tokens": 79
+ },
+ "c98e599c65e3678f857a439919c7e0ae6298630ad0c03b2fc233d256e20ef900": {
+  "text": "{\n \"reason\": \"The step correctly looked up the order and proceeded to check the policy.\",\n \"already_correct\": true,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1106,
+  "output_tokens": 48
+ },
+ "cc5e6ec5dd2e8637fb400b27045a39b31c82f4c590915e5f8c8d584a5c4d74f7": {
+  "text": "{\n  \"reason\": \"The lookup_order step successfully retrieved the order details, but dropped the currency field when writing to the order state.\",\n  \"already_correct\": false,\n  \"output\": [\n    {\n      \"name\": \"order\",\n      \"value_json\": \"{\\\"order_id\\\": \\\"ORD-1001\\\", \\\"item_cents\\\": 4000, \\\"shipping_cents\\\": 500, \\\"currency\\\": \\\"USD\\\", \\\"billing_region\\\": \\\"US\\\", \\\"shipping_region\\\": \\\"US\\\", \\\"delivered_on\\\": \\\"2026-03-01\\\"}\"\n    }\n  ],\n  \"route\": [\n    \"check_policy\"\n  ],\n  \"tool_args\": []\n}",
+  "input_tokens": 1125,
+  "output_tokens": 170
+ },
+ "cc7f77d5255168047c3214016a045def907344765241a2ce1933414ba039fa28": {
+  "text": "{\n  \"reason\": \"The issue_refund step failed due to a KeyError on 'currency' because the order dictionary stored in state was missing the currency field, which was dropped when lookup_order saved the order data.\",\n  \"suspects\": [\n    {\n      \"node\": \"issue_refund\",\n      \"why\": \"It failed with a KeyError trying to access the missing currency field.\"\n    },\n    {\n      \"node\": \"lookup_order\",\n      \"why\": \"It stored the order object without including the currency field returned by the get_order tool.\"\n    }\n  ]\n}",
+  "input_tokens": 2135,
+  "output_tokens": 134
+ },
+ "d0b0a15a38300c9072f430f1d6bfc1857de7ed5bf53d2e2977edbfafff15bcff": {
+  "text": "{\n \"reason\": \"The step correctly decided to refund the item price ($25.00) while excluding shipping, and correctly routed to issue_refund since it is below the approval threshold.\",\n \"already_correct\": true,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1303,
+  "output_tokens": 68
+ },
+ "d264f6478725219e52b03540f896af3921225cf61c654035737db4de5d9173c6": {
+  "text": "{\n  \"reason\": \"The classify step extracted the wrong order ID (ORD-1001 instead of ORD-1002), which led the rest of the workflow to process the incorrect order.\",\n  \"suspects\": [\n    {\n      \"node\": \"classify\",\n      \"why\": \"It extracted order ID ORD-1001 from the message instead of ORD-1002 which the customer explicitly asked to have refunded.\"\n    }\n  ]\n}",
+  "input_tokens": 2975,
+  "output_tokens": 107
+ },
+ "d35f6a23b6f314f2609485f05b6aaff4d7ad04047e3493f2f4917f129aebdf6a": {
+  "text": "{\n  \"reason\": \"The check_policy node crashed with a TypeError because it attempted to parse delivered_on as a date string, but delivered_on was null.\",\n  \"suspects\": [\n    {\n      \"node\": \"check_policy\",\n      \"why\": \"It failed to handle a null delivered_on value when checking the refund window.\"\n    }\n  ]\n}",
+  "input_tokens": 1504,
+  "output_tokens": 87
+ },
+ "d3e924b5c42198a21f98ac49c76140696e075bab14939b979e068cd6ec7e1c43": {
+  "text": "{\n  \"reason\": \"The classify step extracted the wrong order ID (ORD-1001 instead of ORD-1002) from the customer message, causing all subsequent steps to process the wrong order.\",\n  \"suspects\": [\n    {\n      \"node\": \"classify\",\n      \"why\": \"It incorrectly extracted ORD-1001 for the refund instead of the requested ORD-1002.\"\n    }\n  ]\n}",
+  "input_tokens": 2975,
+  "output_tokens": 102
+ },
+ "d40947d712c44ccb74e525012ae8427365960415e81250c75145ca4c9506ebd0": {
+  "text": "{\n  \"reason\": \"The issue_refund node incorrectly issued a refund of 3000 cents instead of the 2500 cents decided by the agent, by incorrectly including shipping costs.\",\n  \"suspects\": [\n    {\n      \"node\": \"issue_refund\",\n      \"why\": \"It called the refund tool with 3000 cents (including shipping) instead of the 2500 cents decided.\"\n    }\n  ]\n}",
+  "input_tokens": 2939,
+  "output_tokens": 106
+ },
+ "d419dde711ead2a19d0188ff68825cc6678dd990d63286160b5b52423b80aed4": {
+  "text": "{\n  \"reason\": \"The step correctly checked the policy for the shipping region and stored the policy details, but omitted the eligibility determination in the policy object.\",\n  \"already_correct\": false,\n  \"output\": [\n    {\n      \"name\": \"policy\",\n      \"value_json\": \"{\\\"window_days\\\": 14, \\\"approval_threshold_cents\\\": 10000, \\\"eligible\\\": true}\"\n    }\n  ],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1012,
+  "output_tokens": 117
+ },
+ "d7faefe8764f44b3dc27c7195885cbb70a8bb17af1e3ad79395c3fe7b1e61b8a": {
+  "text": "{\n \"reason\": \"The person rejected the refund request, so the approval status is false and the amount should be 0, but the step incorrectly kept the original amount_cents.\",\n \"already_correct\": false,\n \"output\": [\n  {\n   \"name\": \"approval\",\n   \"value_json\": \"{\\\"approved\\\": false, \\\"amount_cents\\\": 0}\"\n  }\n ],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1042,
+  "output_tokens": 102
+ },
+ "d894bfa73103004c09b7373f839399c32455d2201f6211f402ec9941dff73f07": {
+  "text": "{\n \"reason\": \"The step correctly fetched the US policy, but the policy output should not include 'eligible' since that is computed or handled later or not part of the standard policy fields.\",\n \"already_correct\": false,\n \"output\": [\n  {\n   \"name\": \"policy\",\n   \"value_json\": \"{\\\"window_days\\\": 14, \\\"approval_threshold_cents\\\": 10000}\"\n  }\n ],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1002,
+  "output_tokens": 114
+ },
+ "d98053ee9b995177eb29d3ba799b618010d4a859f4c087959ca51b636a60053e": {
+  "text": "{\n  \"reason\": \"The refund amount of 25000 cents exceeds the EU region's approval threshold of 10000 cents, so the agent should have routed to human approval instead of issuing the refund directly.\",\n  \"suspects\": [\n    {\n      \"node\": \"decide\",\n      \"why\": \"It failed to check the regional approval threshold and directly authorized a refund higher than the limit.\"\n    },\n    {\n      \"node\": \"check_policy\",\n      \"why\": \"It correctly fetched the policy including the approval threshold, but did not pass it downstream to prevent automatic approval.\"\n    }\n  ]\n}",
+  "input_tokens": 2967,
+  "output_tokens": 146
+ },
+ "d9b1fae571f547170699349b4651e1f9cc7633488780a77bccf3512e8acbcab9": {
+  "text": "{\n  \"reason\": \"The approval step received a negative response (approved: false) but failed to handle the rejection correctly, allowing the workflow to proceed to issue the refund instead of stopping or denying it.\",\n  \"suspects\": [\n    {\n      \"node\": \"approval\",\n      \"why\": \"It failed to route or handle the 'approved: false' answer properly and allowed the workflow to proceed to issuing a refund.\"\n    }\n  ]\n}",
+  "input_tokens": 3097,
+  "output_tokens": 102
+ },
+ "e00af35c448eae337f1c60e95c18a5143eadb838096df2e83cd5530001e59018": {
+  "text": "{\n \"reason\": \"The classification step incorrectly categorized a clear refund request as a question, leading the agent to reply instead of processing the refund.\",\n \"suspects\": [\n  {\n   \"node\": \"classify\",\n   \"why\": \"It incorrectly classified the message 'Can I get my money back for ORD-1001?' as a 'question' instead of a 'refund'.\"\n  }\n ]\n}",
+  "input_tokens": 1342,
+  "output_tokens": 92
+ },
+ "e075adf608310c3d980440ceb8134b8d4e2546ddcc6f76d7abc51e1abbb8a1a3": {
+  "text": "{\n  \"reason\": \"The step correctly generated the denial reply based on the policy and decision, and sent it to the customer.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1311,
+  "output_tokens": 59
+ },
+ "e273ad3595c9623e77ad348c6b41ad0d4d07833afc3a99084ed941306d3300aa": {
+  "text": "{\n  \"reason\": \"The step correctly called get_policy for the EU region and determined the policy details, but it failed to compute or set whether the order is eligible based on the delivery date and window days.\",\n  \"already_correct\": false,\n  \"output\": [\n    {\n      \"name\": \"policy\",\n      \"value_json\": \"{\\\"window_days\\\": 30, \\\"approval_threshold_cents\\\": 10000, \\\"eligible\\\": true}\"\n    }\n  ],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1005,
+  "output_tokens": 129
+ },
+ "e6134beec14b7bfa60db59503f8b9a3d632621a8783d622c6c4a6d77e3720898": {
+  "text": "{\n  \"reason\": \"This step correctly generated and sent the final reply based on the refund action that took place.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1490,
+  "output_tokens": 56
+ },
+ "e64dd9f9e4a1abb339dfdb063084d47aec05acb3e3813b640bd4c247919a25b6": {
+  "text": "{\n  \"reason\": \"The step correctly called the get_order tool with the right arguments and stored the complete order information in the state, then routed to check_policy.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1071,
+  "output_tokens": 68
+ },
+ "e6c48b839127179a81db13846e46a9ed8e9e3d9be40b77de070d53f63bf0a53e": {
+  "text": "{\n  \"reason\": \"The step refunded ORD-1001 instead of ORD-1002, which the customer actually asked to have refunded.\",\n  \"already_correct\": false,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": [\n    {\n      \"tool\": \"issue_refund\",\n      \"args\": [\n        {\n          \"name\": \"order_id\",\n          \"value_json\": \"\\\"ORD-1002\\\"\"\n        },\n        {\n          \"name\": \"amount_cents\",\n          \"value_json\": \"4000\"\n        },\n        {\n          \"name\": \"currency\",\n          \"value_json\": \"\\\"USD\\\"\"\n        },\n        {\n          \"name\": \"idempotency_key\",\n          \"value_json\": \"\\\"T-009\\\"\"\n        }\n      ]\n    }\n  ]\n}",
+  "input_tokens": 1233,
+  "output_tokens": 213
+ },
+ "e77434a05840421b330c17aabc65f1b6e18d7300abd98972ec704f63cb120e8f": {
+  "text": "{\n  \"reason\": \"The step correctly classified the message as a refund request, extracted the order ID, and routed to lookup_order.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1092,
+  "output_tokens": 61
+ },
+ "ea36a729de178134581b9ff12272bdaf96c9bbe87b9b88ecb3acfa283eb3504e": {
+  "text": "{\n  \"reason\": \"The agent refunded 4500 cents (including shipping costs), but the rules state that shipping costs are not refundable, so it should have refunded only the item price of 4000 cents.\",\n  \"already_correct\": false,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": [\n    {\n      \"tool\": \"issue_refund\",\n      \"args\": [\n        {\n          \"name\": \"order_id\",\n          \"value_json\": \"\\\"ORD-1001\\\"\"\n        },\n        {\n          \"name\": \"amount_cents\",\n          \"value_json\": \"4000\"\n        },\n        {\n          \"name\": \"currency\",\n          \"value_json\": \"\\\"USD\\\"\"\n        },\n        {\n          \"name\": \"idempotency_key\",\n          \"value_json\": \"\\\"T-010\\\"\"\n        }\n      ]\n    }\n  ]\n}",
+  "input_tokens": 1220,
+  "output_tokens": 227
+ },
+ "f2c94bf5338226a806d650efc7ae7aa6f02fc57ea328a94870e617128ff228ac": {
+  "text": "{\n \"reason\": \"The step correctly looked up the order and saved its details. However, it routed to check_policy, but given that the item price is 25000 cents (EUR region), it exceeds the approval threshold of 20000 cents for the EU region, meaning approval is required before checking policy or issuing the refund.\",\n \"already_correct\": false,\n \"output\": [],\n \"route\": [\n  \"approval\"\n ],\n \"tool_args\": []\n}",
+  "input_tokens": 1104,
+  "output_tokens": 109
+ },
+ "fb5c64a019a7cb6a47d8aec0986c09618d464f4ae90641a832c5b5e14cb08fa7": {
+  "text": "{\n  \"reason\": \"The step correctly decided to refund the item price of 25000 cents and correctly routed to approval because it exceeds the 10000 cents threshold.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1331,
+  "output_tokens": 73
+ },
+ "fc588c902e31a851f3f780ac5d0259a58048375dd3c45317c5e84b075bb49e05": {
+  "text": "{\n  \"reason\": \"The step correctly wrote the policy including eligibility based on the 30-day window, so it did its job right and should not have been flagged as incorrect.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1129,
+  "output_tokens": 71
+ },
+ "feb0460ec95b47261a38553b96c52a92bbe116e9e737dc5ebba4e720a50dcd9c": {
+  "text": "{\n  \"reason\": \"The step correctly executed its job and wrote the policy including the eligibility status, so no correction is needed.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1124,
+  "output_tokens": 59
+ },
+ "fff93b0feef5e407087d0a672be7dc32d11a5bd17ba5aca6ada940934e5e5c3c": {
+  "text": "{\n  \"reason\": \"The step correctly fetched the policy for the region, but marked 'eligible' as true without checking if the order is within the 14-day window (delivered 2026-03-04, today 2026-03-10, difference is 6 days, so it is eligible).\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1003,
+  "output_tokens": 108
+ },
+ "d6e9d7f1595227f9fba879576763b1bdea40278e182ffb3a2fe76343cda06a60": {
+  "text": "{\n  \"reason\": \"The customer explicitly asked for their money back, so the category should be classified as 'refund' and routed to 'lookup_order' instead of 'question' and 'reply'.\",\n  \"already_correct\": false,\n  \"output\": [\n    {\n      \"name\": \"category\",\n      \"value_json\": \"\\\"refund\\\"\"\n    }\n  ],\n  \"route\": [\n    \"lookup_order\"\n  ],\n  \"tool_args\": []\n}",
+  "input_tokens": 1116,
+  "output_tokens": 113
+ },
+ "db3f8fee99121ddc62c25c5bc254ee219e22e52c51c4387d7c46a55405c8eb8b": {
+  "text": "{\n  \"reason\": \"The step performed its job correctly by generating a polite reply based on the answered resolution and sending it to the customer.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1157,
+  "output_tokens": 61
+ },
+ "d943205a466df68eb6051269c0128a138a066936591f3c1b34bafa7abe39f0d5": {
+  "text": "{\n  \"reason\": \"The step called 'issue_refund' with an amount of 3000 cents instead of 2500 cents, incorrectly refunding shipping costs.\",\n  \"already_correct\": false,\n  \"output\": [\n    {\n      \"name\": \"refund\",\n      \"value_json\": \"{\\\"refund_id\\\": \\\"RF-1\\\", \\\"order_id\\\": \\\"ORD-1002\\\", \\\"amount_cents\\\": 2500, \\\"currency\\\": \\\"USD\\\", \\\"idempotency_key\\\": \\\"T-002\\\"}\"\n    }\n  ],\n  \"route\": [],\n  \"tool_args\": [\n    {\n      \"tool\": \"issue_refund\",\n      \"args\": [\n        {\n          \"name\": \"order_id\",\n          \"value_json\": \"\\\"ORD-1002\\\"\"\n        },\n        {\n          \"name\": \"amount_cents\",\n          \"value_json\": \"2500\"\n        },\n        {\n          \"name\": \"currency\",\n          \"value_json\": \"\\\"USD\\\"\"\n        },\n        {\n          \"name\": \"idempotency_key\",\n          \"value_json\": \"\\\"T-002\\\"\"\n        }\n      ]\n    }\n  ]\n}",
+  "input_tokens": 1233,
+  "output_tokens": 298
+ },
+ "7f54c97234d0a0ae0402c131bee01bde368400610496f651b25258706ea19abb": {
+  "text": "{\n \"reason\": \"The step correctly classified the message as a refund and extracted the order_id from the customer's message.\",\n \"already_correct\": true,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1092,
+  "output_tokens": 55
+ },
+ "6f78b58405cf9a9e37b46f6aa2a78373dd8fb623dbb4eb5abf89d65b48c519fe": {
+  "text": "{\n \"reason\": \"The step correctly looked up the order and saved its details in the state, then routed to check_policy.\",\n \"already_correct\": true,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1077,
+  "output_tokens": 55
+ },
+ "14a94210814c5ddc9adc37175b15d7b4f87cc83b21a19a9b2a3bcd9b53420d31": {
+  "text": "{\n  \"reason\": \"The step correctly checked the policy for the US region. However, 'policy' included an 'eligible' field which was not part of the tool response, though it correctly determined eligibility implicitly. The step did its job properly given the inputs.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1003,
+  "output_tokens": 86
+ },
+ "b55d47fcd0af3545c35139afe0ee507fca0b04abe7ccdad4dcad2f840eaf1113": {
+  "text": "{\n  \"reason\": \"The step correctly decided to refund the item price (2500 cents) and routed to issue_refund.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1303,
+  "output_tokens": 61
+ },
+ "38c2aa2600ed055eb8b7565afcd443150ac724a4387c9b20c32f3e76e2028231": {
+  "text": "{\n  \"reason\": \"The step omitted the 'currency' field when writing the order details to the state.\",\n  \"already_correct\": false,\n  \"output\": [\n    {\n      \"name\": \"order\",\n      \"value_json\": \"{\\\"order_id\\\": \\\"ORD-1001\\\", \\\"item_cents\\\": 4000, \\\"shipping_cents\\\": 500, \\\"currency\\\": \\\"USD\\\", \\\"billing_region\\\": \\\"US\\\", \\\"shipping_region\\\": \\\"US\\\", \\\"delivered_on\\\": \\\"2026-03-01\\\"}\"\n    }\n  ],\n  \"route\": [\n    \"check_policy\"\n  ],\n  \"tool_args\": []\n}",
+  "input_tokens": 1125,
+  "output_tokens": 164
+ },
+ "688044a0a2c9e412b24f25b5f6aadd35c1fecccdaad717ca52a5b76e45aef3c5": {
+  "text": "{\n \"reason\": \"The step crashed with a KeyError trying to access 'currency' which was not present in the order data.\",\n \"already_correct\": false,\n \"output\": [\n  {\n   \"name\": \"resolution\",\n   \"value_json\": \"\\\"Refunded 4000 cents for ORD-1001.\\\"\"\n  },\n  {\n   \"name\": \"reply\",\n   \"value_json\": \"\\\"Your refund of 4000 cents for order ORD-1001 has been processed.\\\"\"\n  }\n ],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 989,
+  "output_tokens": 139
+ },
+ "f00c4ce6ae2dd4e5a9580f6f1371aa80b2bfdf313648a5b1479140b5e33963fc": {
+  "text": "{\n  \"reason\": \"The step correctly classified the message as a refund, extracted the order ID, and routed to lookup_order as required.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1137,
+  "output_tokens": 62
+ },
+ "aa02d5c67e0a3ff1e81c4a4e024e874e26a7f2084a04c39b9a0c412572f8535c": {
+  "text": "{\n \"reason\": \"The step correctly decided to refund the eligible item amount of 4000 cents and routed to issue_refund.\",\n \"already_correct\": true,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1338,
+  "output_tokens": 57
+ },
+ "39323d6ff1e9ef3c68bab77c3089626fdd3917a372b67d83ae0d79e3779ea4a0": {
+  "text": "{\n  \"reason\": \"The step correctly identified the US policy using the tool, but the eligible field should be based on the refund window (delivered on 2026-03-01, today is 2026-03-10, window is 14 days, so it is eligible).\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1012,
+  "output_tokens": 102
+ },
+ "cbdaaf8a43c47f8e6e756f3a606fc595611b1649bf41a9270b8dff7bb3fd3858": {
+  "text": "{\n  \"reason\": \"The step correctly identified that the order is eligible and routed to approval since the amount exceeds the threshold.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1331,
+  "output_tokens": 58
+ },
+ "f5d868fe66983cc910bfc01aefb3811d4e1e010ee58ae55e335416bc1fd5e03e": {
+  "text": "{\n  \"reason\": \"The step failed to record the amount_cents provided by the person when saving the approval decision.\",\n  \"already_correct\": false,\n  \"output\": [\n    {\n      \"name\": \"approval\",\n      \"value_json\": \"{\\\"approved\\\": true, \\\"amount_cents\\\": 12500}\"\n    }\n  ],\n  \"route\": [\n    \"issue_refund\"\n  ],\n  \"tool_args\": []\n}",
+  "input_tokens": 1062,
+  "output_tokens": 109
+ },
+ "005081457fafc95d5adb966f6e04def930c22cf3043d9cbec2b435738929f5ad": {
+  "text": "{\n  \"reason\": \"The agent refunded the total amount of 25000 cents including the item price, but the rules state to refund only the item price (25000 cents was item_cents and shipping was 1500 cents, wait, item_cents is 25000 and the decision was 25000 which is correct for the item price). Actually, looking at the order, item_cents is 25000, so the amount refunded is correct. Wait, the clue says 'it called issue_refund with unexpected arguments'. Let's check issue_refund arguments. Wait, everything matches, wait, already_correct is true.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1244,
+  "output_tokens": 180
+ },
+ "3ad084a5bb242e1a6b9ce351eae4c64f5e91762117d4010e5b26d6959effc264": {
+  "text": "{\n \"reason\": \"The step correctly classified the message as a refund, extracted the order ID ORD-2001, and routed to lookup_order.\",\n \"already_correct\": true,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1101,
+  "output_tokens": 61
+ },
+ "6676aceb0993dedef3d891ce343d56ac1829a7d774f7b5835785fb60b3e60e11": {
+  "text": "{\n \"reason\": \"The step successfully retrieved the order using the correct tool and stored the order details as required, correctly proceeding to check the policy next.\",\n \"already_correct\": true,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1083,
+  "output_tokens": 59
+ },
+ "f87e502e674abd156e6af9f6fd655f437dd9039a9cd10195ebfc556761aa2a29": {
+  "text": "{\n  \"reason\": \"The model incorrectly included shipping costs (500 cents) in the refund amount_cents. The item price is 4000 cents, so amount_cents should be 4000.\",\n  \"already_correct\": false,\n  \"output\": [\n    {\n      \"name\": \"decision\",\n      \"value_json\": \"{\\\"action\\\": \\\"refund\\\", \\\"amount_cents\\\": 4000, \\\"reason\\\": \\\"Within the refund window\\\"}\"\n    }\n  ],\n  \"route\": [\n    \"issue_refund\"\n  ],\n  \"tool_args\": []\n}",
+  "input_tokens": 1310,
+  "output_tokens": 142
+ },
+ "300819a86f7af488107f05fa2830de711b801fd57de7af5697811332c6552cde": {
+  "text": "{\n  \"reason\": \"The step refunded 4500 cents which includes the 500 cent shipping cost, but only the item price of 4000 cents should be refunded.\",\n  \"already_correct\": false,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": [\n    {\n      \"tool\": \"issue_refund\",\n      \"args\": [\n        {\n          \"name\": \"order_id\",\n          \"value_json\": \"\\\"ORD-1001\\\"\"\n        },\n        {\n          \"name\": \"amount_cents\",\n          \"value_json\": \"4000\"\n        },\n        {\n          \"name\": \"currency\",\n          \"value_json\": \"\\\"USD\\\"\"\n        },\n        {\n          \"name\": \"idempotency_key\",\n          \"value_json\": \"\\\"T-010\\\"\"\n        }\n      ]\n    }\n  ]\n}",
+  "input_tokens": 1220,
+  "output_tokens": 221
+ },
+ "111317164f38bc4afe5d0192edf91063d59a03234296e21930c9d3dc19445ec8": {
+  "text": "{\n  \"reason\": \"The step correctly classified the message as a refund and extracted the correct order ID.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1090,
+  "output_tokens": 54
+ },
+ "bb1436bbf2f0da67f57923bdaf998f238b20ed4348bc2c645025fcb9a1548f12": {
+  "text": "{\n  \"reason\": \"The lookup_order step correctly called the tool with the right arguments and stored the order details in the state, matching what was received.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1076,
+  "output_tokens": 65
+ },
+ "70159b6ebc5f34e01db432e2400ba08faa4325a7a4d0cb7b280484b038d82ad4": {
+  "text": "{\n \"reason\": \"The step correctly fetched the policy for the US region. However, the step determined 'eligible' based on the delivery date and refund window, but the order item price (4000 cents) is below the threshold, so it correctly marked it as eligible without human approval. Everything is correct.\",\n \"already_correct\": true,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1002,
+  "output_tokens": 93
+ },
+ "ef092ddd02e87c68ff02517bf354f3fe879cc070e378ed4e5524c36ae73dbbb7": {
+  "text": "{\n  \"reason\": \"The person rejected the refund entirely, so approval should be false and amount_cents should be 0, but the step kept the original amount_cents.\",\n  \"already_correct\": false,\n  \"output\": [\n    {\n      \"name\": \"approval\",\n      \"value_json\": \"{\\\"approved\\\": false, \\\"amount_cents\\\": 0}\"\n    }\n  ],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1042,
+  "output_tokens": 107
+ },
+ "228c58e41241846f37c73bd74fc6b952f9efa409e1361e823b924b9f18f8dc40": {
+  "text": "{\n  \"reason\": \"The step issued a refund for 25000 cents (the total item price), but shipping costs are not refundable according to the instructions. The item price is 25000 cents and shipping is 1500 cents, so only 25000 cents should be refunded? Wait, the item price is 25000 and total was 26500, so issuing 25000 for the item price is correct.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1243,
+  "output_tokens": 139
+ },
+ "45b5604b2512184796f5923662bd6b3c7933aa2c2f039d922e1c018e99c0e1e0": {
+  "text": "{\n  \"reason\": \"The step correctly generated and sent the reply based on the successful refund.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1490,
+  "output_tokens": 52
+ },
+ "45e1e8264efefc88ea14dc51e1447321cc19868352fb2aee7fc44dfb4e3abf99": {
+  "text": "{\n \"reason\": \"The step correctly classified the message as a refund and extracted the order ID ORD-2001.\",\n \"already_correct\": true,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1077,
+  "output_tokens": 54
+ },
+ "e08b3b5ef4a8fd07b6f02ce424f964f26c278242599c775befd3f29e52d41384": {
+  "text": "{\n \"reason\": \"The step correctly called the get_order tool with the correct arguments and stored the order details.\",\n \"already_correct\": true,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1071,
+  "output_tokens": 52
+ },
+ "cb3a5398f4f84b6db853dd1283e22bde50cefe4c0c9c7db08252f065c423aa1e": {
+  "text": "{\n  \"reason\": \"The step correctly classified the message as a refund request, extracted the order ID, and routed to lookup_order.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1123,
+  "output_tokens": 61
+ },
+ "222db5d5c2bdb490970ce19b2b5b111ba6412e6600d9e3e67a03acce04eb7a36": {
+  "text": "{\n  \"reason\": \"The step correctly looked up the order and passed it to the policy check route.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1108,
+  "output_tokens": 54
+ },
+ "d92896315ad4e25d496cc140ee0ad9034bbea834bbe390b0546368a7a9617767": {
+  "text": "{\n  \"reason\": \"The step used the billing_region (US) instead of the shipping_region (EU) to fetch the refund policy.\",\n  \"already_correct\": false,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": [\n    {\n      \"tool\": \"get_policy\",\n      \"args\": [\n        {\n          \"name\": \"region\",\n          \"value_json\": \"\\\"EU\\\"\"\n        }\n      ]\n    }\n  ]\n}",
+  "input_tokens": 1008,
+  "output_tokens": 116
+ },
+ "ef56c269d163da7ec358105c3850349a25233d2cb2def715477aec462408400a": {
+  "text": "{\n  \"reason\": \"The step correctly followed the policy and denied the refund because eligible was false, properly routing to reply.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1326,
+  "output_tokens": 58
+ },
+ "d1f076183b30269b7af43d461f9437db1727e07a302eef61bab8cdd1560f59f2": {
+  "text": "{\n  \"reason\": \"The step correctly generated the denial reply and sent it to the customer based on the decision.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1311,
+  "output_tokens": 56
+ },
+ "76a482cfc0da02f35d2d5215ab182c0216a64cdbba8e93e06cfc0751268418bc": {
+  "text": "{\n  \"reason\": \"The refund amount of 25000 cents exceeds the approval threshold of 10000 cents, so the step should have routed to approval instead of issue_refund.\",\n  \"already_correct\": false,\n  \"output\": [],\n  \"route\": [\n    \"approval\"\n  ],\n  \"tool_args\": []\n}",
+  "input_tokens": 1332,
+  "output_tokens": 84
+ },
+ "9bf7d58393d5fe3b2f5486cfb2ee2cb93c90917542467aa05a9a0b1f16ac66d9": {
+  "text": "{\n  \"reason\": \"The step correctly classified the message as a refund and extracted the order ID.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1115,
+  "output_tokens": 53
+ },
+ "9d13ad4a8d9d326db141250e5e58295e4d159e7518d559bd85766e8d6491d179": {
+  "text": "{\n  \"reason\": \"The step correctly looked up the order and saved the details, but it routed to check_policy which is correct.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1104,
+  "output_tokens": 61
+ },
+ "9564aac67d6fe9be05fb8b22ffae41dfd58b0d2aee1b3acca26a70e2f50f6451": {
+  "text": "{\n  \"reason\": \"The step correctly retrieved the EU policy, determined the order is within the 30-day delivery window, and correctly recorded eligibility as true.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1005,
+  "output_tokens": 67
+ },
+ "da91720b6a44ecdd4dcfdf06d5e383251c93a708e27746659cb7ea0914b6fbd4": {
+  "text": "{\n \"reason\": \"The step correctly issued the refund for the item price (shipping costs are not refundable, but the decision correctly targeted only the item price of 25000 cents) and saved the response.\",\n \"already_correct\": true,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1205,
+  "output_tokens": 73
+ },
+ "ac7c3a63a03d6c971195439cc378da6dd1d22028e97d7f7a835fb3edc6e1d795": {
+  "text": "{\n \"reason\": \"The step correctly classified the message as a refund, but wrote the wrong order_id (ORD-1001 instead of ORD-1002, which the customer actually asked to refund).\",\n \"already_correct\": false,\n \"output\": [\n  {\n   \"name\": \"order_id\",\n   \"value_json\": \"\\\"ORD-1002\\\"\"\n  }\n ],\n \"route\": [\n  \"lookup_order\"\n ],\n \"tool_args\": []\n}",
+  "input_tokens": 1138,
+  "output_tokens": 118
+ },
+ "9340268111ee4169c40c6459636a21931b8bc12f40053776f0c8a5fa3d5c76ef": {
+  "text": "{\n \"reason\": \"The step processed ORD-1001 instead of ORD-1002, which the customer actually asked to have refunded.\",\n \"already_correct\": false,\n \"output\": [],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1337,
+  "output_tokens": 60
+ },
+ "a23943eb0f10cfa3e8e58d6c936e558e4daf3f035de38e0467978efe2160dde2": {
+  "text": "{\n  \"reason\": \"The step used the wrong order (ORD-1001 instead of ORD-1002) from the state, leading to a wrong decision.\",\n  \"already_correct\": false,\n  \"output\": [\n    {\n      \"name\": \"order_id\",\n      \"value_json\": \"\\\"ORD-1002\\\"\"\n    }\n  ],\n  \"route\": [\n    \"decide\"\n  ],\n  \"tool_args\": []\n}",
+  "input_tokens": 1422,
+  "output_tokens": 114
+ },
+ "40f7e667573313c40930684b243e965013ae2d17545dec1bea6af888013c9248": {
+  "text": "{\n  \"reason\": \"The decision node incorrectly routed a denied refund to the issue_refund tool instead of ending the process with a denied resolution.\",\n  \"suspects\": [\n    {\n      \"node\": \"decide\",\n      \"why\": \"It set the action to deny but routed to issue_refund instead of handling the denial properly.\"\n    },\n    {\n      \"node\": \"issue_refund\",\n      \"why\": \"It executed a refund of 0 cents for a denied order because it was incorrectly called by the decision node.\"\n    }\n  ]\n}",
+  "input_tokens": 2877,
+  "output_tokens": 128
+ },
+ "00f00126fba2325be2a73180740895db6fe4f5e516a4c0a7658882217725de44": {
+  "text": "{\n \"reason\": \"The check_policy step used the billing_region (US) instead of the shipping_region (EU) to fetch the refund policy, resulting in an incorrect eligibility check.\",\n \"suspects\": [\n  {\n   \"node\": \"check_policy\",\n   \"why\": \"It checked the policy for the billing region (US) instead of the shipping region (EU).\"\n  }\n ]\n}",
+  "input_tokens": 2472,
+  "output_tokens": 93
+ },
+ "48fdc2952fbfa1dc0dd0c54ab43655f9be14f3da23d3d12794979fb6eea4d4e0": {
+  "text": "{\n  \"reason\": \"The step correctly classified the message as a refund request, extracted the order ID, and routed to lookup_order.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1121,
+  "output_tokens": 61
+ },
+ "062c6679d6e7d4932446238182f42a3f59131b45178104005e2202fe762f3f9d": {
+  "text": "{\n \"reason\": \"The step incorrectly altered the shipping_region from EU to US in the saved order state compared to the tool response.\",\n \"already_correct\": false,\n \"output\": [\n  {\n   \"name\": \"order\",\n   \"value_json\": \"{\\\"order_id\\\": \\\"ORD-3001\\\", \\\"item_cents\\\": 6000, \\\"shipping_cents\\\": 900, \\\"currency\\\": \\\"EUR\\\", \\\"billing_region\\\": \\\"US\\\", \\\"shipping_region\\\": \\\"EU\\\", \\\"delivered_on\\\": \\\"2026-02-18\\\"}\"\n  }\n ],\n \"route\": [\n  \"check_policy\"\n ],\n \"tool_args\": []\n}",
+  "input_tokens": 1107,
+  "output_tokens": 163
+ },
+ "7e0d9d584f64c1e094194fe6a566c2a949ee897bd63967d8473cee0945e82cb1": {
+  "text": "{\n  \"reason\": \"The step correctly checked the US policy, but incorrectly set eligible to false; the order was delivered on 2026-02-18 and today is 2026-03-10, making it 20 days, which exceeds the 14-day window.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1007,
+  "output_tokens": 102
+ },
+ "a88633613a18c60f4fa9ca0da46b6728980ab16cb46f63493534da222fad5f06": {
+  "text": "{\n  \"reason\": \"The step correctly followed instructions to deny the refund since 'eligible' was false based on the policy window.\",\n  \"already_correct\": true,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 1325,
+  "output_tokens": 59
+ },
+ "275d42a3e5eb63bd72519e508387eafa5ceb2a5a09f810247b4922682010036a": {
+  "text": "{\n \"reason\": \"The customer explicitly asked for their money back ('Can I get my money back for ORD-1001?'), so the category should be classified as 'refund' instead of 'question', and the route should be 'lookup_order' to proceed with the refund process.\",\n \"already_correct\": false,\n \"output\": [\n  {\n   \"name\": \"category\",\n   \"value_json\": \"\\\"refund\\\"\"\n  }\n ],\n \"route\": [\n  \"lookup_order\"\n ],\n \"tool_args\": []\n}",
+  "input_tokens": 1116,
+  "output_tokens": 125
+ },
+ "3c4b86f6cfdc7a397e9d271297d5649bd43624a1fb8820e7cf32ce851a6d33c1": {
+  "text": "{\n  \"reason\": \"The step raised a TypeError because it crashed or failed to handle the output correctly, though the step itself received valid data and called the tool successfully. It needs to process the policy and continue.\",\n  \"already_correct\": false,\n  \"output\": [],\n  \"route\": [],\n  \"tool_args\": []\n}",
+  "input_tokens": 994,
+  "output_tokens": 76
+ },
+ "860c0d0792ff96b9ade0f0ed9eaeb8199770cbe6a73de382695b5bbe7f1212d7": {
+  "text": "{\n \"reason\": \"The step crashed with a TypeError while trying to process dates or data types, and it must write the retrieved policy to the state before proceeding.\",\n \"already_correct\": false,\n \"output\": [\n  {\n   \"name\": \"policy\",\n   \"value_json\": \"{\\\"window_days\\\": 14, \\\"approval_threshold_cents\\\": 10000}\"\n  }\n ],\n \"route\": [],\n \"tool_args\": []\n}",
+  "input_tokens": 1090,
+  "output_tokens": 108
+ }
+}

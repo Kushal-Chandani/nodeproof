@@ -52,6 +52,22 @@ class RecordedClient:
         kept = {k: self._replies[k] for k in sorted(self.used) if k in self._replies}
         self._write(kept)
 
+    def forget_live(self) -> None:
+        """Drop the connection, so this object can be sent between processes."""
+        self._live = None
+
+    def __getstate__(self) -> dict[str, Any]:
+        return {k: v for k, v in vars(self).items() if k != "_lock"}
+
+    def __setstate__(self, state: dict[str, Any]) -> None:
+        vars(self).update(state, _lock=threading.Lock())
+
+    def merge(self, other: RecordedClient) -> None:
+        with self._lock:
+            self._replies |= other._replies
+            self.used |= other.used
+            self._write(self._replies)
+
     def _write(self, replies: dict[str, dict[str, Any]]) -> None:
         self._path.parent.mkdir(exist_ok=True)
         text = json.dumps(replies, indent=1, ensure_ascii=False) + "\n"

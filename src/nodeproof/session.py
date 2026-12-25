@@ -20,8 +20,7 @@ from nodeproof.models import BoundaryCall, Correction, RunRecord, RunStatus
 from nodeproof.serialize import encode
 
 GraphFactory = Callable[[], Any]
-THREAD = "run"
-CONFIG: RunnableConfig = {"configurable": {"thread_id": THREAD}}
+CONFIG: RunnableConfig = {"configurable": {"thread_id": "run"}}
 
 
 def _is_checkpoint_problem(error: Exception) -> bool:
@@ -52,9 +51,8 @@ class Driver:
     """Return what happened so far if a call has no answer, instead of raising."""
     exception: Exception | None = None
 
-    def run(
-        self, input: Any, resumes: list[Any], *, from_checkpoint: str | None = None
-    ) -> RunRecord:
+    def run(self, input: Any, resumes: list[Any]) -> RunRecord:
+        """Run from ``input``, or continue from the latest checkpoint if it is None."""
         self.session.root = self.root
         log = NodeLog(self.root, self.correction)
         builder = self.factory()
@@ -66,14 +64,11 @@ class Driver:
         )
         encoded_input, encoded_resumes = encode(input), encode(resumes)
         pending = list(resumes)
-        first = CONFIG
-        if from_checkpoint is not None:
-            first = {"configurable": {"thread_id": THREAD, "checkpoint_id": from_checkpoint}}
         failure: Exception | None = None
         status: RunStatus = "completed"
         with intercept(self.session):
             try:
-                graph.invoke(input, first, durability="sync")
+                graph.invoke(input, CONFIG, durability="sync")
                 while waiting := graph.get_state(CONFIG).interrupts:
                     if len(waiting) > 1:
                         raise UnsupportedGraphError(

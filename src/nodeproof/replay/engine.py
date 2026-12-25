@@ -140,13 +140,11 @@ def replay_run(
     return ReplayResult(record=record, differences=compare(recorded, record, new_redactor()))
 
 
-def drive(
-    driver: Driver, input: Any, resumes: list[Any], *, from_checkpoint: str | None = None
-) -> RunRecord:
+def drive(driver: Driver, input: Any, resumes: list[Any]) -> RunRecord:
     """Run with side effects blocked. The agent may catch our errors, so check for them after."""
     with block_side_effects() as guard, tracing_context(enabled=False):
         try:
-            record = driver.run(input, resumes, from_checkpoint=from_checkpoint)
+            record = driver.run(input, resumes)
         except NodeproofError as error:
             raise driver.session.failure or guard.violation or error from None
     if guard.violation:

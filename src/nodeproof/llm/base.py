@@ -17,6 +17,10 @@ class ModelError(NodeproofError):
     """The model could not be reached, or its reply could not be used."""
 
 
+class BadReplyError(ModelError):
+    """The model answered, but not in the requested form."""
+
+
 class BudgetExceededError(NodeproofError):
     """The limit on model calls was reached."""
 
@@ -56,4 +60,4 @@ def ask(client: ModelClient, system: str, prompt: str, reply_type: type[T]) -> t
     try:
         return reply_type.model_validate_json(reply.text), reply
     except ValidationError as error:
-        raise ModelError(f"{client.model} did not return the requested JSON") from error
+        raise BadReplyError(f"{client.model} did not return the requested JSON") from error
