@@ -413,7 +413,7 @@ uv run python -m evals.judge_eval --reasons
   dependency.
 - Tests for a prompt bug call the real model. They carry the `live` marker and are skipped unless
   `NODEPROOF_LIVE` is set.
-- Only tested on Windows so far.
+- Tested on Linux and Windows with Python 3.11 to 3.13, but not on macOS.
 
 ## Similar tools
 
