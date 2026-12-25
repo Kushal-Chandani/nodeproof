@@ -24,7 +24,6 @@ from nodeproof.capture.store import RunStore
 from nodeproof.config import gemini_api_key
 from nodeproof.demo.cases import (
     Case,
-    Outcome,
     case_ids,
     load_build_graph,
     load_case,
@@ -33,31 +32,15 @@ from nodeproof.demo.cases import (
 )
 from nodeproof.demo.runner import run_case
 from nodeproof.demo.scripted_model import ScriptedModel
+from nodeproof.demo.tour import FAKE_TOOLS, expected_checks
 from nodeproof.diagnose.fork import Lab
 from nodeproof.diagnose.verdict import Diagnosis, diagnose
 from nodeproof.errors import NodeproofError
-from nodeproof.generate.expectation import Expectation
-from nodeproof.generate.propose import read_expectation
 from nodeproof.llm.base import CallBudget, ModelClient, ModelReply
 from nodeproof.llm.gemini import GeminiClient
 
 REPEATS = 2
 FILE = f"diagnose-{MODEL}.json"
-TOOLS = frozenset({"get_order", "get_policy", "issue_refund", "send_reply"})  # all fake
-
-
-def expected_checks(outcome: Outcome) -> Expectation:
-    """The right outcome as checks. Built the same way for every case, so it gives no hints."""
-    checks: list[dict[str, Any]] = [
-        {"kind": "state_value", "path": ["resolution"], "equals": outcome.resolution}
-    ]
-    checks += [
-        {"kind": "tool_called", "tool": "issue_refund", "args": r.model_dump()}
-        for r in outcome.refunds
-    ] or [{"kind": "tool_not_called", "tool": "issue_refund"}]
-    if outcome.approvals_requested:
-        checks.append({"kind": "visited", "node": "approval"})
-    return read_expectation(checks)
 
 
 def heldout() -> dict[str, dict[str, Any]]:
@@ -116,7 +99,7 @@ def diagnose_case(
         store=store,
         expectation=expected_checks(case.scenario.expected),
         budget=budget,
-        allow_tools=TOOLS,
+        allow_tools=FAKE_TOOLS,
         live_models=True,
         extra_resumes=[] if paused else approval,
     )
@@ -244,6 +227,7 @@ def print_report(result: dict[str, Any]) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--live", action="store_true")
+    parser.add_argument("--save", action="store_true", help="write the results file")
     parser.add_argument("--workers", type=int, default=4)
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
@@ -261,7 +245,7 @@ def main() -> None:
     for name, result in results.items():
         print(f"\n{name.replace('_', ' ').capitalize()}:")
         print_report(result)
-    if args.live and not any(r["errors"] for r in results.values()):
+    if (args.live or args.save) and not any(r["errors"] for r in results.values()):
         text = json.dumps(results, indent=2) + "\n"
         (RESULTS / FILE).write_text(text, encoding="utf-8", newline="\n")
 

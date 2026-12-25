@@ -10,11 +10,13 @@ from typing import Any
 
 import pytest
 
+from evals.demo_replies import PATH, Collector
 from evals.diagnose_eval import FILE, diagnose_case, evaluate, find_case, heldout, score
 from evals.generate_eval import MODEL, RECORDINGS, RESULTS, ROOT
 from evals.recorded import RecordedClient
 from nodeproof.demo.cases import case_ids, policy
 from nodeproof.demo.runner import differences, run_case
+from nodeproof.demo.tour import tour
 from nodeproof.llm.base import ModelReply
 
 
@@ -74,3 +76,9 @@ assert not bad, bad
         check=False,
     )
     assert done.returncode == 0, done.stderr
+
+
+def test_the_demo_uses_replies_from_the_evaluation() -> None:
+    collector = Collector()
+    tour(collector)
+    assert json.loads(PATH.read_text(encoding="utf-8")) == collector.replies

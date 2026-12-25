@@ -52,13 +52,17 @@ class Lab:
     repeats: int = 3
     new_redactor: Callable[[], Redactor] = Redactor
 
-    def run(self, step: Step, correction: Correction | None) -> Trial:
-        """Repeat only if a real model was involved. Otherwise every run is the same."""
+    def run(self, step: Step, correction: Correction | None, *, fresh: bool = False) -> Trial:
+        """Repeat only if a real model was involved. Otherwise every run is the same.
+
+        ``fresh`` asks the models of later nodes again, instead of using their recorded answers.
+        A control needs that, or it could never show that the failure was only bad luck.
+        """
         trial = Trial()
         while trial.runs < (self.repeats if trial.live_model else 1):
             trial.runs += 1
             try:
-                record, problem = self._once(step, correction)
+                record, problem = self._once(step, correction, fresh)
             except NodeproofError as error:
                 trial.undecided += 1
                 trial.problem = str(error)
@@ -75,7 +79,9 @@ class Lab:
             trial.passed += result
         return trial
 
-    def _once(self, step: Step, correction: Correction | None) -> tuple[RunRecord, str | None]:
+    def _once(
+        self, step: Step, correction: Correction | None, fresh: bool
+    ) -> tuple[RunRecord, str | None]:
         recorded = self.trace.record
         before = [e for e in recorded.executions if e.step < step.number]
         done = {e.task_id for e in before}
@@ -87,6 +93,7 @@ class Lab:
             allow_tools=self.allow_tools,
             live_models=self.live_models,
             prefer_recorded=True,
+            fresh_models_except=step.node if fresh else None,
             budget=self.budget,
             new_redactor=self.new_redactor,
         )

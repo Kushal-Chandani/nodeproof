@@ -12,7 +12,7 @@ runner = CliRunner()
 
 
 def test_demo_reports_failures_and_exit_code() -> None:
-    result = runner.invoke(app, ["demo"])
+    result = runner.invoke(app, ["demo", "--all"])
     assert result.exit_code == 1
     assert "0 correct, 10 wrong" in result.output
 
@@ -21,6 +21,15 @@ def test_fixed_demo_passes() -> None:
     result = runner.invoke(app, ["demo", "--fixed"])
     assert result.exit_code == 0
     assert "10 correct, 0 wrong" in result.output
+
+
+def test_the_demo_runs_the_whole_pipeline_offline() -> None:
+    result = runner.invoke(app, ["demo"])
+    assert result.exit_code == 0, result.output
+    assert "Gemini blamed: issue_refund" in result.output
+    assert "Node at fault, by experiment: lookup_order" in result.output
+    assert "\nVerified\n" in result.output
+    assert "Evidence: fixed code" in result.output
 
 
 def test_unknown_case_is_a_usage_error() -> None:

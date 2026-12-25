@@ -44,14 +44,21 @@ class ReplaySession(LoggingSession):
         allow_tools: frozenset[str] = frozenset(),
         live_models: bool = False,
         prefer_recorded: bool = False,
+        fresh_models_except: str | None = None,
         budget: CallBudget | None = None,
         new_redactor: NewRedactor = Redactor,
     ) -> None:
+        """``prefer_recorded`` goes live only if there is no recording.
+
+        ``fresh_models_except`` makes an exception to that: models are asked again, apart from
+        those that the named node calls.
+        """
         super().__init__()
         self._matcher = Matcher(recorded)
         self._allow_tools = allow_tools
         self._live_models = live_models
         self._prefer_recorded = prefer_recorded
+        self._fresh_models_except = fresh_models_except
         self._budget = budget
         self._new_redactor = new_redactor
         self._lock = threading.Lock()
@@ -72,12 +79,13 @@ class ReplaySession(LoggingSession):
             origin="replayed",
         )
         may_go_live = self._live_models if kind == "model" else name in self._allow_tools
+        fresh = kind == "model" and self._fresh_models_except not in (None, entry.node)
         with self._lock:
             # Log the attempt first, so it can be inspected even if there is no answer.
             self.calls.append(entry)
             if self.failure is not None:
                 raise self.failure
-            if not may_go_live or self._prefer_recorded:
+            if not may_go_live or (self._prefer_recorded and not fresh):
                 recorded = self._matcher.take(entry, self._new_redactor())
                 if recorded is not None or not may_go_live:
                     return self._answer(entry, recorded)

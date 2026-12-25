@@ -371,8 +371,8 @@ def with_model(answers: list[int]) -> Callable[[], Any]:
 @pytest.mark.parametrize(
     ("live", "expected", "runs", "passed"),
     [
-        ([11, 11, 11], "fixed", 3, 3),
-        ([11, 9, 11], "unreliable", 3, 2),
+        ([11, 11, 11, 50, 50, 50], "fixed", 3, 3),
+        ([11, 9, 11, 50, 50, 50], "unreliable", 3, 2),
         ([9, 9, 9], "not_fixed", 3, 0),
     ],
 )
@@ -388,6 +388,16 @@ def test_live_models_are_repeated(
     assert suspect.corrected
     assert (suspect.corrected.runs, suspect.corrected.passed) == (runs, passed)
     assert result.nodes == (["one"] if expected == "fixed" else [])
+
+
+def test_a_failure_that_was_only_bad_luck_is_noticed(tmp_path: Path) -> None:
+    # The correction seems to work, but the model also gets it right without one.
+    factory = with_model([50, 11, 11, 11, 11, 50, 11])
+    result, _ = run_diagnosis(
+        tmp_path, factory, WANT_11, ["one"], {"one": fix(a=1)}, live_models=True
+    )
+    assert result.nodes == []
+    assert "without a correction, 2 of 3 times" in result.suspects[0].detail
 
 
 def test_live_model_calls_count_towards_the_limit(tmp_path: Path) -> None:
@@ -478,7 +488,7 @@ def test_the_command_line_flow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
     found = runner.invoke(app, [*base, "--live-model", "--allow-tool", "send_reply"])
     assert found.exit_code == 0, found.output
     assert "Node at fault: approval" in found.output
-    assert "3 of 3 with the correction, 0 of 1 without" in found.output
+    assert "3 of 3 with the correction, 0 of 3 without" in found.output
 
     written = runner.invoke(app, ["generate", run_id], input="y\n")
     assert written.exit_code == 0, written.output

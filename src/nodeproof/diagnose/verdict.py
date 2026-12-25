@@ -189,7 +189,7 @@ def _test(
     else:
         return
 
-    control = result.control = lab.run(step, None)
+    control = result.control = lab.run(step, None, fresh=corrected.live_model)
     if control.undecided:
         result.status = "inconclusive"
         result.detail = f"The run without a correction could not be decided: {control.problem}"

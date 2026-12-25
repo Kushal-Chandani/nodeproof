@@ -9,25 +9,25 @@ from typing import Annotated, Any, NoReturn
 
 import typer
 
-from nodeproof import __version__
+from nodeproof import __version__, show
 from nodeproof.capture.recorder import capture_run
 from nodeproof.capture.store import DIAGNOSIS, GENERATED, JUDGEMENT, LABEL, VERIFICATION, RunStore
 from nodeproof.config import FILE_NAME, gemini_api_key, load_config, load_factory
 from nodeproof.demo.cases import Case, case_ids, load_case, policy, write_agent
 from nodeproof.demo.runner import differences, run_case
-from nodeproof.diagnose.fork import Lab, Trial
+from nodeproof.demo.tour import tour
+from nodeproof.diagnose.fork import Lab
 from nodeproof.diagnose.rank import steps_of
-from nodeproof.diagnose.verdict import Diagnosis, SuspectResult
+from nodeproof.diagnose.verdict import Diagnosis
 from nodeproof.diagnose.verdict import diagnose as run_diagnosis
 from nodeproof.errors import NodeproofError
 from nodeproof.generate.derive import checks_from
 from nodeproof.generate.expectation import describe
 from nodeproof.generate.propose import propose, read_expectation
 from nodeproof.generate.render import SavedTest, graph_nodes, make_fixture, render, write
-from nodeproof.generate.verify import Outcome, Verification, run_test, source_at, verify_test
+from nodeproof.generate.verify import run_test, source_at, verify_test
 from nodeproof.llm.base import CallBudget
 from nodeproof.llm.gemini import GeminiClient
-from nodeproof.models import RunRecord
 from nodeproof.pr.body import body, title
 from nodeproof.pr.evidence import Package, collect
 from nodeproof.pr.github import branch_name, default_base, new_file_diff
@@ -87,7 +87,7 @@ def capture(
     except NodeproofError as error:
         _stop(error)
     typer.echo(f"Saved run {trace.run_id}")
-    _print_record(trace.record)
+    show.record(trace.record)
     found = ", ".join(f"{n} {kind.lower()}" for kind, n in trace.redactions.items())
     typer.echo(f"  redacted: {found or 'nothing found'} (best effort, check before sharing)")
     if trace.replay_problems:
@@ -130,7 +130,7 @@ def verify(
         )
     except NodeproofError as error:
         _stop(error)
-    _print_record(result.record)
+    show.record(result.record)
     live = sum(c.origin == "live" for c in result.record.calls)
     typer.echo(f"  calls:    {len(result.record.calls) - live} from the recording, {live} real")
     for difference in result.differences:
@@ -157,7 +157,7 @@ def _verify_test(path: Path, root: Path, ref: str | None, folder: Path | None) -
     else:
         result = verify_test(saved.test, path, root, correction=correction)
     store.write_note(saved.test.fixture.run_id, VERIFICATION, result)
-    _print_verification(result)
+    show.verification(result)
     if not result.verified:
         raise typer.Exit(1)
 
@@ -168,24 +168,6 @@ def _find_generated(store: RunStore, name: str) -> SavedTest:
         if saved is not None and saved.test.name == name:
             return saved
     raise NodeproofError(f"No generated test named {name} in {store.runs}")
-
-
-def _print_verification(result: Verification) -> None:
-    def show(outcome: Outcome) -> str:
-        if outcome.live:
-            return str(outcome.live)
-        kind = (outcome.exception or "").split(":")[-1]
-        return f"{outcome.result} ({kind})" if kind else outcome.result
-
-    typer.echo(f"  current code: {show(result.before)}")
-    if result.after and result.evidence == "fixed_code":
-        typer.echo(f"  fixed code:   {show(result.after)}  [from {result.fixed_source}]")
-    elif result.after:
-        typer.echo(f"  corrected:    {show(result.after)}  [weaker evidence: the node was given")
-        typer.echo("                the right answer. This does not test a fix]")
-    if result.live:
-        typer.echo("  Live runs estimate a failure rate. They do not prove a fix.")
-    typer.echo("Verified" if result.verified else f"NOT verified: {_safe(result.problem or '')}")
 
 
 @app.command()
@@ -249,7 +231,7 @@ def generate(
                 note=note,
                 description=config.description,
             )
-            typer.echo(f"Suggested because: {_safe(reason)}")
+            typer.echo(f"Suggested because: {show.safe(reason)}")
         folder = (root / out).resolve()
         fixture = make_fixture(trace, node, config.paths, _read_json(stub) if stub else None)
         test = render(
@@ -265,7 +247,7 @@ def generate(
         )
         typer.echo("The test will check that:")
         for check in expectation.checks:
-            typer.echo(f"  - {_safe(describe(check))}")
+            typer.echo(f"  - {show.safe(describe(check))}")
         if not yes and not typer.confirm("Is that what should have happened? Save the test?"):
             typer.echo("Nothing was saved")
             raise typer.Exit(1)
@@ -401,10 +383,10 @@ def diagnose(
                 note=note,
                 description=config.description,
             )
-            typer.echo(f"Suggested because: {_safe(reason)}")
+            typer.echo(f"Suggested because: {show.safe(reason)}")
         typer.echo("The run should have met these checks:")
         for check in expectation.checks:
-            typer.echo(f"  - {_safe(describe(check))}")
+            typer.echo(f"  - {show.safe(describe(check))}")
         if not yes and not typer.confirm("Is that right?"):
             typer.echo("Stopped. Write the checks yourself and pass them with --expect")
             raise typer.Exit(1)
@@ -422,13 +404,13 @@ def diagnose(
             new_redactor=config.new_redactor,
         )
         result = run_diagnosis(
-            lab, client, description=config.description, note=note, progress=_print_suspect
+            lab, client, description=config.description, note=note, progress=show.suspect
         )
         store.write_note(run_id, DIAGNOSIS, result)
     except NodeproofError as error:
         _stop(error)
     for warning in result.warnings:
-        typer.echo(f"Note: {_safe(warning)}")
+        typer.echo(f"Note: {show.safe(warning)}")
     typer.echo(f"Model calls: {result.model_calls} of at most {result.max_model_calls}")
     if not result.nodes:
         typer.echo("Inconclusive: no single correction reliably fixed the run")
@@ -436,20 +418,6 @@ def diagnose(
     typer.echo(f"Node at fault: {' or '.join(result.nodes)}")
     if len(result.nodes) == 1:
         typer.echo(f"Next: nodeproof generate {run_id}")
-
-
-def _print_suspect(result: SuspectResult) -> None:
-    def show(trial: Trial | None) -> str:
-        return f"{trial.passed} of {trial.runs}" if trial else "-"
-
-    typer.echo(f"  {result.node}: {result.status.replace('_', ' ')}")
-    if result.control:
-        typer.echo(
-            f"      came out right: {show(result.corrected)} with the correction, "
-            f"{show(result.control)} without"
-        )
-    if result.detail:
-        typer.echo(f"      {_safe(result.detail)}")
 
 
 def _read_json(path: Path) -> Any:
@@ -462,15 +430,6 @@ def _read_json(path: Path) -> Any:
 def _stop(error: NodeproofError) -> NoReturn:
     typer.echo(f"{type(error).__name__}: {error}", err=True)
     raise typer.Exit(2) from error
-
-
-def _print_record(record: RunRecord) -> None:
-    typer.echo(f"  outcome:  {record.status}")
-    typer.echo(f"  path:     {' -> '.join(e.node for e in record.executions)}")
-    if record.error:
-        typer.echo(
-            f"  error:    {_safe(record.error.type.split(':')[-1])}: {_safe(record.error.message)}"
-        )
 
 
 @app.command()
@@ -518,11 +477,11 @@ def judge(run_id: Annotated[str, typer.Argument(help="The run to judge.")]) -> N
     except NodeproofError as error:
         _stop(error)
     typer.echo(f"Suggestion: {judgement.verdict} ({judgement.model})")
-    typer.echo(f"  reason:   {_safe(judgement.reason)}")
+    typer.echo(f"  reason:   {show.safe(judgement.reason)}")
     for item in judgement.evidence:
-        typer.echo(f"  evidence: {_safe(item.quote)}")
+        typer.echo(f"  evidence: {show.safe(item.quote)}")
     if judgement.problem:
-        typer.echo(f"  rejected: {_safe(judgement.problem)}")
+        typer.echo(f"  rejected: {show.safe(judgement.problem)}")
     if not config.description:
         typer.echo("  tip:      add a description of the agent to nodeproof.toml")
     _print_signals(collect_signals(trace, label, judgement))
@@ -539,26 +498,29 @@ def _print_signals(signals: list[FailureSignal]) -> None:
     for signal in signals:
         state = "confirmed" if signal.confirmed else "not confirmed"
         where = f" in {signal.node}" if signal.node else ""
-        typer.echo(f"  signal:   {signal.source}{where} ({state}): {_safe(signal.summary)}")
-
-
-def _safe(text: str) -> str:
-    """Trace text can hold terminal control codes, so drop anything that is not printable."""
-    return "".join(c if c.isprintable() else " " for c in text)
+        typer.echo(f"  signal:   {signal.source}{where} ({state}): {show.safe(signal.summary)}")
 
 
 @app.command()
 def demo(
-    case_id: Annotated[str | None, typer.Argument(help="A case id. Omit to run all.")] = None,
+    case_id: Annotated[str | None, typer.Argument(help="Run one demo bug, such as c03.")] = None,
+    everything: Annotated[bool, typer.Option("--all", help="Run all ten demo bugs.")] = False,
     fixed: Annotated[bool, typer.Option("--fixed", help="Run the corrected agent.")] = False,
     export: Annotated[
         Path | None, typer.Option(help="Write the case's agent source here instead of running it.")
     ] = None,
 ) -> None:
-    """Run the bundled refund agent offline, with a scripted model.
+    """Show the whole pipeline on a bundled refund agent. Offline, and no API key needed.
 
-    Exits with code 1 if any run has the wrong outcome.
+    With a case id or --all, only run the faulty agent. That exits with code 1 if any run has
+    the wrong outcome.
     """
+    if case_id is None and not everything and not fixed and export is None:
+        try:
+            tour()
+        except NodeproofError as error:
+            _stop(error)
+        return
     try:
         cases = [load_case(c) for c in ([case_id] if case_id else case_ids())]
     except KeyError as error:
