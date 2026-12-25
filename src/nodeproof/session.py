@@ -10,16 +10,18 @@ from typing import Any
 
 from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.base import BaseCheckpointSaver
+from langgraph.graph import START, StateGraph
 from langgraph.types import Command
 
 from nodeproof.boundary import Session, intercept
 from nodeproof.capture.instrument import NodeLog, describe_error, instrument
 from nodeproof.errors import NodeproofError, UnreplayableValueError, UnsupportedGraphError
-from nodeproof.models import BoundaryCall, RunRecord, RunStatus
+from nodeproof.models import BoundaryCall, Correction, RunRecord, RunStatus
 from nodeproof.serialize import encode
 
 GraphFactory = Callable[[], Any]
-CONFIG: RunnableConfig = {"configurable": {"thread_id": "run"}}
+THREAD = "run"
+CONFIG: RunnableConfig = {"configurable": {"thread_id": THREAD}}
 
 
 def _is_checkpoint_problem(error: Exception) -> bool:
@@ -34,6 +36,7 @@ class LoggingSession(Session):
     def __init__(self) -> None:
         self.calls: list[BoundaryCall] = []
         self.root = Path.cwd()
+        self.failure: NodeproofError | None = None
 
 
 @dataclass
@@ -42,18 +45,35 @@ class Driver:
     session: LoggingSession
     saver: BaseCheckpointSaver[Any]
     root: Path
+    correction: Correction | None = None
+    only_node: str | None = None
+    """Start at this node and stop after it."""
+    partial: bool = False
+    """Return what happened so far if a call has no answer, instead of raising."""
+    exception: Exception | None = None
 
-    def run(self, input: Any, resumes: list[Any]) -> RunRecord:
+    def run(
+        self, input: Any, resumes: list[Any], *, from_checkpoint: str | None = None
+    ) -> RunRecord:
         self.session.root = self.root
-        log = NodeLog(self.root)
-        graph = instrument(self.factory(), log).compile(checkpointer=self.saver)
+        log = NodeLog(self.root, self.correction)
+        builder = self.factory()
+        if self.only_node is not None:
+            _start_at(builder, self.only_node)
+        graph = instrument(builder, log).compile(
+            checkpointer=self.saver,
+            interrupt_after=[self.only_node] if self.only_node is not None else None,
+        )
         encoded_input, encoded_resumes = encode(input), encode(resumes)
         pending = list(resumes)
+        first = CONFIG
+        if from_checkpoint is not None:
+            first = {"configurable": {"thread_id": THREAD, "checkpoint_id": from_checkpoint}}
         failure: Exception | None = None
         status: RunStatus = "completed"
         with intercept(self.session):
             try:
-                graph.invoke(input, CONFIG, durability="sync")
+                graph.invoke(input, first, durability="sync")
                 while waiting := graph.get_state(CONFIG).interrupts:
                     if len(waiting) > 1:
                         raise UnsupportedGraphError(
@@ -64,7 +84,8 @@ class Driver:
                         break
                     graph.invoke(Command(resume=pending.pop(0)), CONFIG, durability="sync")
             except NodeproofError:
-                raise
+                if not (self.partial and self.session.failure):
+                    raise
             except Exception as error:  # the agent's failure is the result
                 if log.unsupported is not None:
                     raise log.unsupported from error
@@ -74,11 +95,14 @@ class Driver:
                         "State must hold serializable values to be recorded"
                     ) from error
                 failure, status = error, "failed"
-        if pending:
+        if self.session.failure is not None and self.partial:
+            failure, status = None, "stopped"
+        if pending and not (self.partial or status == "failed"):
             raise NodeproofError(
                 f"{len(pending)} resume value(s) were not used, because the run did not pause again"
             )
 
+        self.exception = failure
         history = list(graph.get_state_history(CONFIG))
         checkpoint_of = {
             task.id: snapshot.config["configurable"]["checkpoint_id"]
@@ -96,3 +120,15 @@ class Driver:
             final_state=encode(history[0].values) if history else None,
             error=describe_error(failure, self.root) if failure else None,
         )
+
+
+def _start_at(builder: Any, node: str) -> None:
+    """Rewire only the entry of the graph. The node and its outgoing routes stay as they are."""
+    if not isinstance(builder, StateGraph):
+        return  # instrument() reports this
+    if node not in builder.nodes:
+        raise NodeproofError(f"The graph has no node {node!r}. It has: {', '.join(builder.nodes)}")
+    builder.edges = {edge for edge in builder.edges if edge[0] != START}
+    builder.branches.pop(START, None)
+    builder.input_schema = builder.state_schema
+    builder.add_edge(START, node)

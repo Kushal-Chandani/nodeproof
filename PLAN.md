@@ -115,6 +115,8 @@ After each phase: run tests, ruff and mypy; show real output; commit locally; st
 - No fix yet: `xfail(strict=True, raises=...)`.
 - Prompt bugs: `live` marker, repeated runs, Wilson 95% interval, no "proves" wording.
 
+**Phase 4 result:** the default model is now `gemini-3.5-flash-lite`. Eight offline bugs verify with fixed code. One of two prompt bugs verifies live; the other does not happen with the real model and is reported as unsupported. Results are in `evals/results/`.
+
 **5. Diagnosis.**
 - Rules: exception site, first unexpected route, missing or changed state keys, distance upstream of the failure, suspicious tool arguments.
 - Gemini proposes what each suspect *should* have output given only its input, and may say "already correct". This limits corrections that simply write in the final answer. Corrections must fit the state schema.

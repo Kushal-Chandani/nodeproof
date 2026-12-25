@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import threading
 import traceback
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
 
@@ -12,10 +13,10 @@ from langgraph.errors import GraphBubbleUp
 from langgraph.graph import StateGraph
 from langgraph.types import Command
 
-from nodeproof.boundary import current_node
-from nodeproof.errors import UnsupportedGraphError
-from nodeproof.models import ErrorInfo, Frame, NodeExecution
-from nodeproof.serialize import class_name, contains_send, encode, without_address
+from nodeproof.boundary import active_correction, current_node, current_task
+from nodeproof.errors import NodeproofError, UnsupportedGraphError
+from nodeproof.models import Correction, ErrorInfo, Frame, NodeExecution
+from nodeproof.serialize import class_name, contains_send, decode, encode, without_address
 
 
 def describe_error(error: BaseException, root: Path) -> ErrorInfo:
@@ -45,8 +46,10 @@ def _short_path(filename: str, root: Path) -> str:
 class NodeLog:
     """Collects node executions, in the order they start."""
 
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, correction: Correction | None = None) -> None:
         self.root = root
+        self._correction = correction
+        self._corrected_task: str | None = None
         self.executions: list[NodeExecution] = []
         self.unsupported: UnsupportedGraphError | None = None
         self._latest: dict[str, NodeExecution] = {}
@@ -68,6 +71,14 @@ class NodeLog:
         with self._lock:
             return self._latest[_task_id(config)]
 
+    def correction_for(self, node: str, config: RunnableConfig) -> Correction | None:
+        """The correction, if this is the first task that runs its node."""
+        if self._correction is None or self._correction.node != node:
+            return None
+        task = _task_id(config)
+        self._corrected_task = self._corrected_task or task
+        return self._correction if self._corrected_task == task else None
+
     def refuse_send(self, node: str) -> UnsupportedGraphError:
         self.unsupported = UnsupportedGraphError(
             f"Node {node!r} uses Send, which is not supported in this version"
@@ -80,15 +91,22 @@ def _task_id(config: RunnableConfig) -> str:
 
 
 class _Node(Runnable[Any, Any]):
-    def __init__(self, node: str, inner: Runnable[Any, Any], log: NodeLog) -> None:
-        self.node, self.inner, self.log = node, inner, log
+    def __init__(self, node: str, inner: Runnable[Any, Any], log: NodeLog, routed: bool) -> None:
+        self.node, self.inner, self.log, self.routed = node, inner, log, routed
 
     def invoke(self, input: Any, config: RunnableConfig | None = None, **kwargs: Any) -> Any:
         assert config is not None
         execution = self.log.start(self.node, input, config)
-        token = current_node.set(self.node)
+        correction = self.log.correction_for(self.node, config)
+        tokens = _enter(self.node, execution.task_id, correction)
         try:
-            output = self.inner.invoke(input, config, **kwargs)
+            if correction is not None and correction.output is not None:
+                output = decode(correction.output)
+            else:
+                output = self.inner.invoke(input, config, **kwargs)
+            if correction is not None and correction.route and not self.routed:
+                update = output.update if isinstance(output, Command) else output
+                output = Command(update=update, goto=correction.route)
         except GraphBubbleUp:
             execution.status = "interrupted"
             raise
@@ -97,7 +115,7 @@ class _Node(Runnable[Any, Any]):
             execution.error = describe_error(error, self.log.root)
             raise
         finally:
-            current_node.reset(token)
+            _leave(tokens)
         if contains_send(output):
             raise self.log.refuse_send(self.node)
         execution.output = encode(output)
@@ -119,16 +137,20 @@ class _Route(Runnable[Any, Any]):
         assert config is not None
         # The START route has no node of its own.
         execution = None if self.node == "__start__" else self.log.latest(config)
-        token = current_node.set(self.node)
+        correction = None if execution is None else self.log.correction_for(self.node, config)
+        tokens = _enter(self.node, _task_id(config), correction)
         try:
-            result = self.inner.invoke(input, config, **kwargs)
+            if correction is not None and correction.route:
+                result: Any = [self._key_for(target) for target in correction.route]
+            else:
+                result = self.inner.invoke(input, config, **kwargs)
         except Exception as error:
             if execution is not None:
                 execution.status = "error"
                 execution.error = describe_error(error, self.log.root)
             raise
         finally:
-            current_node.reset(token)
+            _leave(tokens)
         if contains_send(result):
             raise self.log.refuse_send(self.node)
         if execution is not None:
@@ -136,6 +158,29 @@ class _Route(Runnable[Any, Any]):
             names = [str(self.ends.get(c, c)) for c in chosen]
             execution.route = [*(execution.route or []), *names]
         return result
+
+    def _key_for(self, target: str) -> Any:
+        """The value the routing function would return to reach ``target``."""
+        if not self.ends:
+            return target
+        for value, node in self.ends.items():
+            if node == target:
+                return value
+        raise NodeproofError(f"Node {self.node!r} has no route to {target!r}")
+
+
+def _enter(node: str, task: str, correction: Correction | None) -> list[tuple[Any, Any]]:
+    values: tuple[tuple[ContextVar[Any], Any], ...] = (
+        (current_node, node),
+        (current_task, task),
+        (active_correction, correction),
+    )
+    return [(variable, variable.set(value)) for variable, value in values]
+
+
+def _leave(tokens: list[tuple[Any, Any]]) -> None:
+    for variable, token in tokens:
+        variable.reset(token)
 
 
 def instrument(graph: Any, log: NodeLog) -> StateGraph[Any, Any, Any, Any]:
@@ -148,7 +193,7 @@ def instrument(graph: Any, log: NodeLog) -> StateGraph[Any, Any, Any, Any]:
         )
     for name, spec in graph.nodes.items():
         _refuse_async(name, spec.runnable)
-        spec.runnable = _Node(name, spec.runnable, log)  # type: ignore[arg-type]
+        spec.runnable = _Node(name, spec.runnable, log, bool(graph.branches.get(name)))  # type: ignore[arg-type]
     for source, branches in graph.branches.items():
         for key, branch in list(branches.items()):
             _refuse_async(source, branch.path)

@@ -50,10 +50,7 @@ class JudgeReply(BaseModel):
 
 def judge_run(trace: RunTrace, client: ModelClient, description: str | None = None) -> Judgement:
     text = render_trace(trace)
-    parts = [f"<trace>\n{_escape(text)}\n</trace>"]
-    if description:
-        parts.insert(0, f"<description>\n{_escape(description.strip())}\n</description>")
-    answer, reply = ask(client, SYSTEM, "\n\n".join(parts), JudgeReply)
+    answer, reply = ask(client, SYSTEM, wrap(description=description, trace=text), JudgeReply)
     problem = check_evidence(answer, text)
     return Judgement(
         verdict="unusable" if problem else answer.verdict,
@@ -90,9 +87,13 @@ def _strings(data: Any) -> str:
     return "\n".join(filter(None, (_strings(v) for v in items)))
 
 
-def _escape(text: str) -> str:
-    """Keep trace text from closing the surrounding tag."""
-    return text.replace("<", "\\u003c")
+def wrap(**parts: str | None) -> str:
+    """Put each part in its own tag. Escaping "<" keeps text from closing the tag around it."""
+    return "\n\n".join(
+        f"<{tag}>\n{text.strip().replace('<', chr(92) + 'u003c')}\n</{tag}>"
+        for tag, text in parts.items()
+        if text
+    )
 
 
 def render_trace(trace: RunTrace) -> str:

@@ -37,7 +37,11 @@ class GeminiClient:
     def model(self) -> str:
         return self._model
 
-    def generate(self, system: str, prompt: str, schema: dict[str, Any]) -> ModelReply:
+    def generate(self, system: str, prompt: str, schema: dict[str, Any] | None) -> ModelReply:
+        """Ask for JSON matching ``schema``, or for plain text if it is None."""
+        wanted: dict[str, Any] = {"type": "text"}
+        if schema is not None:
+            wanted |= {"mime_type": "application/json", "schema": schema}
         for attempt in range(1, ATTEMPTS + 1):
             self._budget.spend()
             try:
@@ -45,11 +49,7 @@ class GeminiClient:
                     model=self._model,
                     system_instruction=system,
                     input=prompt,
-                    response_format={
-                        "type": "text",
-                        "mime_type": "application/json",
-                        "schema": schema,
-                    },
+                    response_format=wanted,
                     store=False,  # Google keeps interactions by default
                     timeout=120,
                 )

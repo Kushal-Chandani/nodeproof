@@ -7,6 +7,7 @@ import os
 import re
 import sys
 import tomllib
+from collections.abc import Sequence
 from pathlib import Path
 from typing import cast
 
@@ -42,7 +43,9 @@ class Config(BaseModel):
     graph: str | None = None
     description: str | None = None
     """What the agent is supposed to do. Given to the judge."""
-    model: str = "gemini-helium"
+    model: str = "gemini-3.5-flash-lite"
+    paths: list[str] = Field(default_factory=lambda: ["."])
+    """Folders to import the graph from, relative to the project."""
     redact: RedactConfig = Field(default_factory=RedactConfig)
 
     def new_redactor(self) -> Redactor:
@@ -73,13 +76,15 @@ def gemini_api_key(root: Path) -> str:
     return key
 
 
-def load_factory(entrypoint: str, root: Path) -> GraphFactory:
-    """Import ``module:function`` from the project folder."""
+def load_factory(entrypoint: str, root: Path, paths: Sequence[str] = (".",)) -> GraphFactory:
+    """Import ``module:function`` from the project folder, or another folder in ``paths``."""
     module_name, _, name = entrypoint.partition(":")
     if not module_name or not name:
         raise NodeproofError(f"{entrypoint!r} should look like package.module:build_graph")
-    if str(root) not in sys.path:
-        sys.path.insert(0, str(root))
+    for path in reversed(paths):
+        folder = str((root / path).resolve())
+        if folder not in sys.path:
+            sys.path.insert(0, folder)
     try:
         module = importlib.import_module(module_name)
     except ModuleNotFoundError as error:

@@ -28,9 +28,9 @@ def build_graph(
     model: BaseChatModel | None = None, backend: Backend | None = None
 ) -> StateGraph[RefundState, Any, RefundState, RefundState]:
     if model is None:
-        from nodeproof.demo.scripted_model import ScriptedModel
+        from nodeproof.demo.live_model import default_model
 
-        model = ScriptedModel()
+        model = default_model()
     nodes = RefundNodes(model, make_tools(backend if backend is not None else Backend()))
 
     graph = StateGraph(RefundState)

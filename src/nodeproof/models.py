@@ -7,7 +7,8 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 CallKind = Literal["model", "tool"]
-RunStatus = Literal["completed", "failed", "paused"]
+RunStatus = Literal["completed", "failed", "paused", "stopped"]
+"""``stopped`` means replay reached a call that had no recorded answer."""
 
 
 class _Model(BaseModel):
@@ -45,13 +46,29 @@ class BoundaryCall(_Model):
     """One model or tool call made by the agent."""
 
     node: str | None
+    task_id: str | None = None
     kind: CallKind
     name: str
     nested: bool = False
     args: Any = None
     response: Any = None
     error: ErrorInfo | None = None
-    origin: Literal["recorded", "replayed", "live"] = "recorded"
+    origin: Literal["recorded", "replayed", "live", "human"] = "recorded"
+
+
+class Correction(_Model):
+    """What one node should have done, applied to its first run after a fork.
+
+    ``output`` replaces the node's state update, and the node itself does not run. Without it,
+    the real node runs, with ``route`` or ``tool_args`` changed.
+    """
+
+    node: str
+    output: dict[str, Any] | None = None
+    route: list[str] | None = None
+    tool_args: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    source: Literal["model", "human"]
+    reason: str = ""
 
 
 class CodeVersion(_Model):

@@ -12,9 +12,9 @@ is to find the node at fault by experiment, write a pytest test for it, and open
 with the evidence.
 
 > [!IMPORTANT]
-> nodeproof is in development and not on PyPI yet. Recording, replay, and failure labelling work
-> today. Finding the faulty node, generating tests, and opening pull requests are
-> [planned](#project-status).
+> nodeproof is in development and not on PyPI yet. Recording, replay, failure
+> labelling, and test generation work today. Finding the faulty node and opening pull requests
+> are [planned](#project-status).
 
 ## Contents
 
@@ -39,7 +39,7 @@ with the evidence.
 | Capture | Record a run: nodes, routes, model and tool calls, errors, checkpoints | `capture` | Works |
 | Replay | Rerun your node code offline against the recording | `verify` | Works |
 | Flag failures | Exceptions, your own label, or a suggestion from Gemini | `mark`, `judge` | Works |
-| Generate a test | Write a pytest file and check that it fails for the right reason | `generate` | Planned |
+| Generate a test | Write a pytest file and check that it fails for the right reason | `generate`, `verify` | Works |
 | Find the faulty node | Correct one node at a time from a checkpoint and see what fixes the run | `diagnose` | Planned |
 | Open a pull request | Propose the test with its evidence, after you confirm | `pr` | Planned |
 
@@ -175,12 +175,49 @@ uv run nodeproof mark 20261225-101500-3fa9c1 --note "It should have advised taki
 You can also ask Gemini for an opinion with `nodeproof judge RUN_ID`. Its verdict stays a
 suggestion until you confirm it with `mark`.
 
+**6. Write the test.** Name the node you think is at fault and what it should have done. Save
+this as `expect.json`:
+
+```json
+{"kind": "state_value", "path": ["advice"], "equals": "Take a coat"}
+```
+
+```bash
+uv run nodeproof generate 20261225-101500-3fa9c1 --node advise --expect expect.json
+```
+
+Without `--expect`, Gemini suggests the checks. Either way, nothing is saved until you agree. The
+result is an ordinary pytest file in `tests/nodeproof/` with a small JSON fixture beside it. It
+runs your real node, and is marked as a known failure until you fix the bug:
+
+```python
+@pytest.mark.xfail(
+    strict=True,
+    raises=KeyError,
+    reason="Known bug. Remove this marker with the fix.",
+)
+def test_advise_3fa9c1() -> None:
+    result = CASE.run_node()
+    assert result.state_value("advice") == "Take a coat"
+```
+
+**7. Check the test against your fix.** Give a branch, a commit, or a folder that has the fix.
+
+```bash
+uv run nodeproof verify tests/nodeproof/test_advise_3fa9c1.py --fixed-ref my-fix
+```
+
+It is verified only if it fails on your current code for the expected reason and passes on the
+fixed code. An import error or an unrecorded call never counts as the expected failure.
+
 ## Commands
 
 | Command | Purpose |
 |---|---|
 | `nodeproof capture [GRAPH] --input FILE [--resume FILE]...` | Run the agent and save a redacted recording |
 | `nodeproof verify RUN_ID [--allow-tool NAME]...` | Replay offline and compare the outcome |
+| `nodeproof generate RUN_ID --node NAME [--expect FILE] [--live]` | Write a test, after you confirm what it checks |
+| `nodeproof verify TEST_FILE [--fixed-ref REF \| --fixed-path DIR]` | Check that a test fails now and passes once fixed |
 | `nodeproof mark RUN_ID --note TEXT` | Label a run as a failure, and say what should have happened |
 | `nodeproof mark RUN_ID --ok` | Label a run as correct |
 | `nodeproof judge RUN_ID` | Ask Gemini whether the run went wrong |
@@ -195,7 +232,8 @@ Everything in `nodeproof.toml` is optional. Put it in the folder you run nodepro
 
 ```toml
 graph = "my_agent:build_graph"        # so you can leave it out of `capture`
-model = "gemini-3.5-flash-lite"       # default: gemini-helium
+model = "gemini-3.5-flash-lite"       # this is the default
+paths = ["."]                         # folders to import the graph from, such as "src"
 description = """
 What the agent is supposed to do. The judge missed fewer failures with this.
 """
@@ -205,12 +243,12 @@ fields = ["loyalty_id"]               # extra field names to redact
 patterns = ['EMP-\d+']                # extra regular expressions to redact
 ```
 
-Only `judge` needs a Gemini API key. Set `GEMINI_API_KEY` in your environment, or copy
+Only `judge`, `generate` without `--expect`, and live tests need a Gemini API key. Set `GEMINI_API_KEY` in your environment, or copy
 [.env.example](.env.example) to `.env` in the same folder and fill it in.
 
 > [!NOTE]
-> In December 2026, the free tier allowed only 20 requests per day for the default model,
-> `gemini-helium`. On the free tier, set `model` to `gemini-3.5-flash-lite`.
+> In December 2026, the free tier allowed only 20 requests per day for `gemini-helium`. The
+> default, `gemini-3.5-flash-lite`, allowed more than 100.
 
 ## How it works
 
@@ -221,11 +259,12 @@ flowchart LR
     run --> verify["verify: replay offline"]
     run --> label["mark / judge"]
     label -.-> diagnose
+    label --> generate
     diagnose -.-> generate
     generate -.-> pr["pr"]
 
     classDef planned stroke-dasharray: 5 5
-    class diagnose,generate,pr planned
+    class diagnose,pr planned
 ```
 
 Dashed steps are planned.
@@ -236,6 +275,8 @@ Dashed steps are planned.
 - **Replay** runs your real node code but answers model and tool calls from the recording. If
   your code makes a call that was not recorded, replay stops with an error, even if your agent
   catches the exception. Real tools run only if you name them with `--allow-tool`.
+- **A generated test** runs one real node from its saved state. Calls are answered from the
+  fixture. Text from a trace only ever enters the test as an escaped literal, never as code.
 - **The judge** must quote the trace exactly. If any quote is not in the trace, its verdict is
   rejected.
 
@@ -254,13 +295,32 @@ Read these numbers with care:
   Expect worse results on real agents.
 - The two misses with a description are the same bug: a manager approved a smaller refund, and
   the agent paid the full amount.
-- The default model, `gemini-helium`, has not been measured.
 
 Gemini's replies are saved in the repository, so you can recompute the table without a key:
 
 ```bash
 uv run python -m evals.judge_eval --reasons
 ```
+
+## Which bugs can it write a test for?
+
+For each of the ten demo bugs, the node and the check were written by hand, and the test was
+verified against the corrected agent.
+
+| Kind of bug | Verified | How |
+|---|---|---|
+| Code, tool arguments, routing, lost state | 8 of 8 | Offline |
+| Prompt | 1 of 2 | 10 live runs before and after the fix |
+
+- The prompt bug that worked failed 10 of 10 runs before the fix and 0 of 10 after. With ten runs,
+  the 95% confidence interval for the fixed prompt is still 0% to 28%. Live tests estimate a
+  failure rate. They do not prove a fix.
+- The other prompt bug only happens with the scripted demo model. The real model answered
+  correctly 10 of 10 times without the fix, so nodeproof rejected the test.
+- When Gemini suggested the checks for the eight offline bugs, 5 of 8 were right. The other three
+  were rejected when verified. This is why a person has to confirm them. The instructions to
+  Gemini were improved once after seeing its first answers to these same bugs, so expect less on
+  yours.
 
 ## Privacy and safety
 
@@ -280,7 +340,15 @@ uv run python -m evals.judge_eval --reasons
 - Nodes that use the current time or random values may not replay. Capture tells you.
 - A subgraph is recorded as a single node.
 - Graph state must be something LangGraph can save in a checkpoint.
-- Only tested on Windows with Python 3.12 so far.
+- A generated test covers one node, started from its saved state. It cannot check what later
+  nodes do.
+- Tools and models are answered from the recording, so a generated test cannot catch a bug inside
+  a tool.
+- Generated tests import `nodeproof.testing`, so your project needs nodeproof as a development
+  dependency.
+- Tests for a prompt bug call the real model. They carry the `live` marker and are skipped unless
+  `NODEPROOF_LIVE` is set.
+- Only tested on Windows so far.
 
 ## Similar tools
 

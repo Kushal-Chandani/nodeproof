@@ -1,0 +1,296 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "by_hand": [
+    {
+      "case": "c01",
+      "checked_with": "fixed_code",
+      "checks": [
+        "state category is \"refund\""
+      ],
+      "verified": false,
+      "problem": "The test passes on the current code, so it does not show the bug",
+      "live_before": {
+        "runs": 10,
+        "failures": 0,
+        "crashes": {}
+      },
+      "live_after": null
+    },
+    {
+      "case": "c02",
+      "checked_with": "fixed_code",
+      "checks": [
+        "tool issue_refund is called with amount_cents=2500"
+      ],
+      "verified": true,
+      "problem": null,
+      "live_before": null,
+      "live_after": null
+    },
+    {
+      "case": "c02",
+      "checked_with": "corrected_output",
+      "checks": [
+        "tool issue_refund is called with amount_cents=2500"
+      ],
+      "verified": true,
+      "problem": null,
+      "live_before": null,
+      "live_after": null
+    },
+    {
+      "case": "c03",
+      "checked_with": "fixed_code",
+      "checks": [
+        "state order.currency is \"USD\""
+      ],
+      "verified": true,
+      "problem": null,
+      "live_before": null,
+      "live_after": null
+    },
+    {
+      "case": "c04",
+      "checked_with": "fixed_code",
+      "checks": [
+        "node decide routes to approval"
+      ],
+      "verified": true,
+      "problem": null,
+      "live_before": null,
+      "live_after": null
+    },
+    {
+      "case": "c04",
+      "checked_with": "corrected_output",
+      "checks": [
+        "node decide routes to approval"
+      ],
+      "verified": true,
+      "problem": null,
+      "live_before": null,
+      "live_after": null
+    },
+    {
+      "case": "c05",
+      "checked_with": "fixed_code",
+      "checks": [
+        "state approval.amount_cents is 12500"
+      ],
+      "verified": true,
+      "problem": null,
+      "live_before": null,
+      "live_after": null
+    },
+    {
+      "case": "c05",
+      "checked_with": "corrected_output",
+      "checks": [
+        "state approval.amount_cents is 12500"
+      ],
+      "verified": true,
+      "problem": null,
+      "live_before": null,
+      "live_after": null
+    },
+    {
+      "case": "c06",
+      "checked_with": "fixed_code",
+      "checks": [
+        "tool get_policy is called with region=\"EU\""
+      ],
+      "verified": true,
+      "problem": null,
+      "live_before": null,
+      "live_after": null
+    },
+    {
+      "case": "c06",
+      "checked_with": "corrected_output",
+      "checks": [
+        "tool get_policy is called with region=\"EU\""
+      ],
+      "verified": true,
+      "problem": null,
+      "live_before": null,
+      "live_after": null
+    },
+    {
+      "case": "c07",
+      "checked_with": "fixed_code",
+      "checks": [
+        "state policy.eligible is true"
+      ],
+      "verified": true,
+      "problem": null,
+      "live_before": null,
+      "live_after": null
+    },
+    {
+      "case": "c07",
+      "checked_with": "corrected_output",
+      "checks": [
+        "state policy.eligible is true"
+      ],
+      "verified": true,
+      "problem": null,
+      "live_before": null,
+      "live_after": null
+    },
+    {
+      "case": "c08",
+      "checked_with": "fixed_code",
+      "checks": [
+        "node approval routes to reply"
+      ],
+      "verified": true,
+      "problem": null,
+      "live_before": null,
+      "live_after": null
+    },
+    {
+      "case": "c08",
+      "checked_with": "corrected_output",
+      "checks": [
+        "node approval routes to reply"
+      ],
+      "verified": true,
+      "problem": null,
+      "live_before": null,
+      "live_after": null
+    },
+    {
+      "case": "c09",
+      "checked_with": "fixed_code",
+      "checks": [
+        "state order_id is \"ORD-1002\""
+      ],
+      "verified": true,
+      "problem": null,
+      "live_before": null,
+      "live_after": null
+    },
+    {
+      "case": "c09",
+      "checked_with": "corrected_output",
+      "checks": [
+        "state order_id is \"ORD-1002\""
+      ],
+      "verified": true,
+      "problem": null,
+      "live_before": null,
+      "live_after": null
+    },
+    {
+      "case": "c10",
+      "checked_with": "fixed_code",
+      "checks": [
+        "state decision.amount_cents is 4000"
+      ],
+      "verified": true,
+      "problem": null,
+      "live_before": {
+        "runs": 10,
+        "failures": 10,
+        "crashes": {}
+      },
+      "live_after": {
+        "runs": 10,
+        "failures": 0,
+        "crashes": {}
+      }
+    }
+  ],
+  "suggested": [
+    {
+      "case": "c02",
+      "checked_with": "suggested",
+      "checks": [
+        "tool issue_refund is called with amount_cents=2500"
+      ],
+      "verified": true,
+      "problem": null,
+      "live_before": null,
+      "live_after": null
+    },
+    {
+      "case": "c03",
+      "checked_with": "suggested",
+      "checks": [
+        "state order.currency is \"USD\"",
+        "node lookup_order routes to check_policy"
+      ],
+      "verified": true,
+      "problem": null,
+      "live_before": null,
+      "live_after": null
+    },
+    {
+      "case": "c04",
+      "checked_with": "suggested",
+      "checks": [
+        "node decide routes to approval"
+      ],
+      "verified": true,
+      "problem": null,
+      "live_before": null,
+      "live_after": null
+    },
+    {
+      "case": "c05",
+      "checked_with": "suggested",
+      "checks": [
+        "state decision.amount_cents is 12500"
+      ],
+      "verified": false,
+      "problem": "The test does not pass once fixed: assert 25000 == 12500\n +  where 25000 = state_value('decision', 'amount_cents')\n +    where state_value = <nodeproof.testing.NodeResult object at 0x000001FEA64E9550>.state_value",
+      "live_before": null,
+      "live_after": null
+    },
+    {
+      "case": "c06",
+      "checked_with": "suggested",
+      "checks": [
+        "tool get_policy is called with region=\"EU\""
+      ],
+      "verified": true,
+      "problem": null,
+      "live_before": null,
+      "live_after": null
+    },
+    {
+      "case": "c07",
+      "checked_with": "suggested",
+      "checks": [
+        "no exception is raised",
+        "node check_policy routes to decide"
+      ],
+      "verified": false,
+      "problem": "The test does not pass once fixed: assert None == ['decide']\n +  where None = <nodeproof.testing.NodeResult object at 0x0000026F70E7C440>.route",
+      "live_before": null,
+      "live_after": null
+    },
+    {
+      "case": "c08",
+      "checked_with": "suggested",
+      "checks": [
+        "node approval routes to __end__"
+      ],
+      "verified": false,
+      "problem": "The test does not pass once fixed: assert ['reply'] == ['__end__']\n  \n  At index 0 diff: 'reply' != '__end__'\n  Use -v to get more diff",
+      "live_before": null,
+      "live_after": null
+    },
+    {
+      "case": "c09",
+      "checked_with": "suggested",
+      "checks": [
+        "state order_id is \"ORD-1002\""
+      ],
+      "verified": true,
+      "problem": null,
+      "live_before": null,
+      "live_after": null
+    }
+  ]
+}

@@ -15,7 +15,7 @@ from typing import Any
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.errors import GraphBubbleUp
 
-from nodeproof.boundary import current_node
+from nodeproof.boundary import current_node, current_task
 from nodeproof.capture.instrument import describe_error
 from nodeproof.capture.redact import Redactor
 from nodeproof.capture.store import RunStore
@@ -32,9 +32,10 @@ class RecordingSession(LoggingSession):
         super().__init__()
         self._lock = threading.Lock()
 
-    def call(self, kind: CallKind, name: str, args: Any, run: Callable[[], Any]) -> Any:
+    def call(self, kind: CallKind, name: str, args: Any, run: Callable[[Any], Any]) -> Any:
         entry = BoundaryCall(
             node=current_node.get(),
+            task_id=current_task.get(),
             kind=kind,
             name=name,
             nested=_inside_call.get(),
@@ -44,7 +45,7 @@ class RecordingSession(LoggingSession):
             self.calls.append(entry)
         token = _inside_call.set(True)
         try:
-            result = run()
+            result = run(args)
         except GraphBubbleUp as error:
             raise UnsupportedGraphError(
                 f"{kind} {name!r} calls interrupt(). Only nodes may do that in this version"

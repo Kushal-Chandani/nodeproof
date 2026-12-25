@@ -22,6 +22,7 @@ from nodeproof.serialize import decode, encode
 
 TRACE, CHECKPOINTS = "trace.json", "checkpoints.sqlite"
 LABEL, JUDGEMENT = "label.json", "judgement.json"
+GENERATED, VERIFICATION = "generated.json", "verification.json"
 M = TypeVar("M", bound=BaseModel)
 _RUN_ID = re.compile(r"\d{8}-\d{6}-[0-9a-f]{6}")
 

@@ -48,7 +48,7 @@ The tests run offline and need no API key.
 3. Run all the checks:
 
    ```bash
-   uv run pytest
+   uv run pytest -n auto
    uv run ruff check .
    uv run ruff format .
    uv run mypy
@@ -76,6 +76,8 @@ There is no CI yet, so please say in the pull request that the checks pass on yo
 | `src/nodeproof/capture/` | Wrapping nodes, redaction, and saving runs |
 | `src/nodeproof/replay/` | Matching calls to the recording, and blocking side effects |
 | `src/nodeproof/signals/` | Exceptions, human labels, and the judge |
+| `src/nodeproof/generate/` | Checks, writing the test, and verifying it |
+| `src/nodeproof/testing.py` | What generated tests import |
 | `src/nodeproof/llm/` | The model interface and the Gemini client |
 | `src/nodeproof/demo/` | The refund agent and its planted bugs |
 | `evals/` | The answer key and accuracy measurements, not part of the package |
@@ -101,21 +103,22 @@ nodeproof is only useful if its claims hold up. Tests enforce many of these rule
    edits that introduce the bug. Each edit must match the correct agent exactly once.
 2. Add the matching entry to `evals/answer_key.json`.
 3. Update the expected counts in `tests/test_demo_cases.py`, `tests/test_cli.py`, and
-   `tests/test_judge_eval.py`.
-4. Measure the judge again, as described below.
+   `tests/test_judge_eval.py`, and add a check to `evals/generate_eval.py`.
+4. Measure again, as described below.
 
 ## Tests that use Gemini
 
-Default tests never call Gemini. The judge's accuracy is computed from replies saved in
-`evals/recordings/`. If you change the judge prompt, the trace format it sees, or the demo agent,
+Default tests never call Gemini. Accuracy is computed from replies saved in
+`evals/recordings/`. If you change a prompt, the trace format it sees, or the demo agent,
 those replies may no longer apply, and the test tells you so. To collect new ones, set
 `GEMINI_API_KEY` and run:
 
 ```bash
-uv run python -m evals.judge_eval --live
+uv run python -m evals.judge_eval --live       # 104 requests
+uv run python -m evals.generate_eval --live    # about 50 requests
 ```
 
-A full run makes 104 requests. It saves each reply as it arrives, so if you reach a rate limit,
+The judge evaluation saves each reply as it arrives, so if you reach a rate limit,
 run it again later to continue. Commit the updated recordings and results together, and mention
 any change in accuracy in the pull request. If you have no key, say so and a maintainer can run
 it.

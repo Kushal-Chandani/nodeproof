@@ -15,12 +15,14 @@ from contextvars import ContextVar
 from typing import Any, ParamSpec, TypeVar, cast
 
 from nodeproof.errors import NodeproofError, UnsupportedGraphError
-from nodeproof.models import CallKind
+from nodeproof.models import CallKind, Correction
 
 P = ParamSpec("P")
 R = TypeVar("R")
 
 current_node: ContextVar[str | None] = ContextVar("nodeproof_node", default=None)
+current_task: ContextVar[str | None] = ContextVar("nodeproof_task", default=None)
+active_correction: ContextVar[Correction | None] = ContextVar("nodeproof_correction", default=None)
 _active: Session | None = None
 
 
@@ -28,7 +30,8 @@ class Session(ABC):
     """Receives every model and tool call while it is active."""
 
     @abstractmethod
-    def call(self, kind: CallKind, name: str, args: Any, run: Callable[[], Any]) -> Any: ...
+    def call(self, kind: CallKind, name: str, args: Any, run: Callable[[Any], Any]) -> Any:
+        """Handle one call. ``run`` makes the real call with the arguments it is given."""
 
 
 def record_tool(function: Callable[P, R]) -> Callable[P, R]:
@@ -54,9 +57,12 @@ def _record(kind: CallKind, function: Callable[P, R]) -> Callable[P, R]:
             return function(*args, **kwargs)
         bound = signature.bind(*args, **kwargs)
         bound.apply_defaults()
-        result = _active.call(
-            kind, function.__name__, dict(bound.arguments), lambda: function(*args, **kwargs)
-        )
+
+        def run(arguments: dict[str, Any]) -> Any:
+            bound.arguments.update(arguments)
+            return function(*bound.args, **bound.kwargs)
+
+        result = _active.call(kind, function.__name__, dict(bound.arguments), run)
         return cast(R, result)
 
     return wrapper
@@ -115,7 +121,7 @@ def _tool_run(original: Any) -> Any:
     def run(self: Any, tool_input: Any, *args: Any, **kwargs: Any) -> Any:
         assert _active is not None
         result = _active.call(
-            "tool", self.name, tool_input, lambda: original(self, tool_input, *args, **kwargs)
+            "tool", self.name, tool_input, lambda given: original(self, given, *args, **kwargs)
         )
         call_id = kwargs.get("tool_call_id")
         if isinstance(result, ToolMessage) and call_id and result.tool_call_id != call_id:
@@ -137,7 +143,7 @@ def _model_generate(original: Any) -> Any:
         assert _active is not None
         extra = {k: v for k, v in kwargs.items() if k not in not_part_of_request}
 
-        def run() -> dict[str, Any]:
+        def run(_: Any) -> dict[str, Any]:
             result = original(self, messages, stop, callbacks, **kwargs)
             return {
                 "generations": [

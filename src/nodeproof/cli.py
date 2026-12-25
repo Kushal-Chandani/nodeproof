@@ -10,11 +10,15 @@ import typer
 
 from nodeproof import __version__
 from nodeproof.capture.recorder import capture_run
-from nodeproof.capture.store import JUDGEMENT, LABEL, RunStore
+from nodeproof.capture.store import GENERATED, JUDGEMENT, LABEL, VERIFICATION, RunStore
 from nodeproof.config import FILE_NAME, gemini_api_key, load_config, load_factory
 from nodeproof.demo.cases import Case, case_ids, load_case, policy, write_agent
 from nodeproof.demo.runner import differences, run_case
 from nodeproof.errors import NodeproofError
+from nodeproof.generate.expectation import describe
+from nodeproof.generate.propose import propose, read_expectation
+from nodeproof.generate.render import SavedTest, graph_nodes, make_fixture, render, write
+from nodeproof.generate.verify import Outcome, Verification, source_at, verify_test
 from nodeproof.llm.base import CallBudget
 from nodeproof.llm.gemini import GeminiClient
 from nodeproof.models import RunRecord
@@ -60,7 +64,7 @@ def capture(
         if entrypoint is None:
             raise NodeproofError("Name the graph as module:function, or set it in nodeproof.toml")
         trace = capture_run(
-            load_factory(entrypoint, root),
+            load_factory(entrypoint, root, config.paths),
             _read_json(input_file),
             resumes=[_read_json(p) for p in resume or []],
             entrypoint=entrypoint,
@@ -84,23 +88,33 @@ def capture(
 
 @app.command()
 def verify(
-    run_id: Annotated[str, typer.Argument(help="The run to replay.")],
+    target: Annotated[str, typer.Argument(help="A run id, or the path of a generated test.")],
     allow_tool: Annotated[
         list[str] | None,
-        typer.Option(help="Run this tool for real instead of using its recording. Repeatable."),
+        typer.Option(help="For a run: call this tool for real. Repeatable."),
+    ] = None,
+    fixed_ref: Annotated[
+        str | None, typer.Option(help="For a test: a git branch or commit that has the fix.")
+    ] = None,
+    fixed_path: Annotated[
+        Path | None, typer.Option(help="For a test: a folder that has the fixed project.")
     ] = None,
 ) -> None:
-    """Replay a saved run offline and check that the outcome is the same."""
+    """Replay a run offline, or check that a generated test fails now and passes once fixed."""
     root = Path.cwd()
     try:
-        trace = RunStore(root).load(run_id)
-        factory = load_factory(trace.entrypoint, root)
+        config = load_config(root)
+        if target.endswith(".py"):
+            _verify_test(Path(target), root, fixed_ref, fixed_path)
+            return
+        trace = RunStore(root).load(target)
+        factory = load_factory(trace.entrypoint, root, config.paths)
         result = replay_run(
             trace,
             factory,
             allow_tools=frozenset(allow_tool or []),
             root=root,
-            new_redactor=load_config(root).new_redactor,
+            new_redactor=config.new_redactor,
         )
     except NodeproofError as error:
         _stop(error)
@@ -112,6 +126,129 @@ def verify(
     typer.echo("Outcome differs" if result.differences else "Same outcome as the recording")
     if result.differences:
         raise typer.Exit(1)
+
+
+def _verify_test(path: Path, root: Path, ref: str | None, folder: Path | None) -> None:
+    store = RunStore(root)
+    saved = _find_generated(store, path.stem)
+    if not path.is_file() or path.read_text(encoding="utf-8") != saved.test.source:
+        raise NodeproofError(f"{path} is missing or was edited after nodeproof wrote it")
+    if ref and folder:
+        raise NodeproofError("Give either --fixed-ref or --fixed-path, not both")
+    correction = saved.correction
+    if ref:
+        with source_at(ref, root) as fixed:
+            result = verify_test(saved.test, path, root, fixed=fixed, fixed_source=f"git {ref}")
+    elif folder:
+        fixed = folder.resolve()
+        result = verify_test(saved.test, path, root, fixed=fixed, fixed_source="a local folder")
+    else:
+        result = verify_test(saved.test, path, root, correction=correction)
+    store.write_note(saved.test.fixture.run_id, VERIFICATION, result)
+    _print_verification(result)
+    if not result.verified:
+        raise typer.Exit(1)
+
+
+def _find_generated(store: RunStore, name: str) -> SavedTest:
+    for run in sorted(store.runs.glob("*")) if store.runs.is_dir() else []:
+        saved = store.read_note(run.name, GENERATED, SavedTest) if run.is_dir() else None
+        if saved is not None and saved.test.name == name:
+            return saved
+    raise NodeproofError(f"No generated test named {name} in {store.runs}")
+
+
+def _print_verification(result: Verification) -> None:
+    def show(outcome: Outcome) -> str:
+        if outcome.live:
+            return str(outcome.live)
+        kind = (outcome.exception or "").split(":")[-1]
+        return f"{outcome.result} ({kind})" if kind else outcome.result
+
+    typer.echo(f"  current code: {show(result.before)}")
+    if result.after and result.evidence == "fixed_code":
+        typer.echo(f"  fixed code:   {show(result.after)}  [from {result.fixed_source}]")
+    elif result.after:
+        typer.echo(f"  corrected:    {show(result.after)}  [weaker evidence: the node was given")
+        typer.echo("                the right answer. This does not test a fix]")
+    if result.live:
+        typer.echo("  Live runs estimate a failure rate. They do not prove a fix.")
+    typer.echo("Verified" if result.verified else f"NOT verified: {_safe(result.problem or '')}")
+
+
+@app.command()
+def generate(
+    run_id: Annotated[str, typer.Argument(help="The failed run.")],
+    node: Annotated[str, typer.Option(help="The node at fault.")],
+    expect: Annotated[
+        Path | None,
+        typer.Option(help="JSON file with the checks. Without it, Gemini suggests some."),
+    ] = None,
+    stub: Annotated[
+        Path | None,
+        typer.Option(help="JSON file with answers for tool calls that only fixed code makes."),
+    ] = None,
+    live: Annotated[
+        bool, typer.Option("--live", help="For prompt bugs: test repeatedly with the real model.")
+    ] = False,
+    out: Annotated[Path, typer.Option(help="Folder for the test.")] = Path("tests/nodeproof"),
+    yes: Annotated[
+        bool, typer.Option("--yes", help="Save without asking. Only with --expect.")
+    ] = False,
+    replace: Annotated[bool, typer.Option("--replace", help="Overwrite an earlier test.")] = False,
+) -> None:
+    """Write a pytest test for one node, after you confirm what it checks."""
+    root = Path.cwd()
+    store = RunStore(root)
+    try:
+        trace = store.load(run_id)
+        config = load_config(root)
+        label = store.read_note(run_id, LABEL, HumanLabel)
+        note = label.should_have_happened if label else None
+        nodes = graph_nodes(load_factory(trace.entrypoint, root, config.paths))
+        if expect is not None:
+            expectation = read_expectation(_read_json(expect))
+        else:
+            if yes:
+                raise NodeproofError("--yes needs --expect. Suggested checks must be confirmed")
+            typer.echo(
+                f"Asking {config.model} to suggest checks, using the redacted trace.", err=True
+            )
+            client = GeminiClient(gemini_api_key(root), config.model, budget=CallBudget(5))
+            expectation, reason = propose(
+                trace,
+                client,
+                node=node,
+                nodes=nodes,
+                note=note,
+                description=config.description,
+            )
+            typer.echo(f"Suggested because: {_safe(reason)}")
+        folder = (root / out).resolve()
+        fixture = make_fixture(trace, node, config.paths, _read_json(stub) if stub else None)
+        test = render(
+            trace,
+            node,
+            expectation,
+            fixture,
+            nodes=nodes,
+            note=note,
+            folder=folder,
+            root=root,
+            live=live,
+        )
+        typer.echo("The test will check that:")
+        for check in expectation.checks:
+            typer.echo(f"  - {_safe(describe(check))}")
+        if not yes and not typer.confirm("Is that what should have happened? Save the test?"):
+            typer.echo("Nothing was saved")
+            raise typer.Exit(1)
+        path, _ = write(test, folder, replace=replace)
+        store.write_note(run_id, GENERATED, SavedTest(test=test, expectation=expectation))
+    except NodeproofError as error:
+        _stop(error)
+    typer.echo(f"Wrote {path.relative_to(root)}")
+    typer.echo(f"Next: nodeproof verify {path.relative_to(root).as_posix()}")
 
 
 def _read_json(path: Path) -> Any:

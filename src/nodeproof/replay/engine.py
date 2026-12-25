@@ -13,10 +13,11 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langsmith.run_helpers import tracing_context
 from pydantic import BaseModel
 
-from nodeproof.boundary import current_node
+from nodeproof.boundary import active_correction, current_node, current_task
 from nodeproof.capture.instrument import describe_error
 from nodeproof.capture.redact import Redactor, without_numbers
 from nodeproof.errors import NodeproofError, UnrecordedCallError
+from nodeproof.llm.base import CallBudget
 from nodeproof.models import BoundaryCall, CallKind, ErrorInfo, RunRecord, RunTrace
 from nodeproof.replay.guards import allow_side_effects, block_side_effects
 from nodeproof.replay.matcher import Matcher, as_text
@@ -34,44 +35,70 @@ class ReplayResult(BaseModel):
 
 
 class ReplaySession(LoggingSession):
+    """Answers calls from the recording, and makes real ones only where explicitly allowed."""
+
     def __init__(
-        self, recorded: list[BoundaryCall], allow_tools: frozenset[str], new_redactor: NewRedactor
+        self,
+        recorded: list[BoundaryCall],
+        *,
+        allow_tools: frozenset[str] = frozenset(),
+        live_models: bool = False,
+        prefer_recorded: bool = False,
+        budget: CallBudget | None = None,
+        new_redactor: NewRedactor = Redactor,
     ) -> None:
         super().__init__()
         self._matcher = Matcher(recorded)
         self._allow_tools = allow_tools
+        self._live_models = live_models
+        self._prefer_recorded = prefer_recorded
+        self._budget = budget
         self._new_redactor = new_redactor
         self._lock = threading.Lock()
-        self.failure: NodeproofError | None = None
 
-    def call(self, kind: CallKind, name: str, args: Any, run: Callable[[], Any]) -> Any:
+    def call(self, kind: CallKind, name: str, args: Any, run: Callable[[Any], Any]) -> Any:
+        correction = active_correction.get()
+        if kind == "tool" and correction is not None and name in correction.tool_args:
+            if not isinstance(args, dict):
+                raise NodeproofError(f"Tool {name!r} takes a single value, which cannot be edited")
+            args = {**args, **decode(correction.tool_args[name])}
         entry = BoundaryCall(
             node=current_node.get(),
+            task_id=current_task.get(),
             kind=kind,
             name=name,
             nested=_inside_call.get(),
             args=encode(args),
             origin="replayed",
         )
+        may_go_live = self._live_models if kind == "model" else name in self._allow_tools
         with self._lock:
             # Log the attempt first, so it can be inspected even if there is no answer.
             self.calls.append(entry)
             if self.failure is not None:
                 raise self.failure
-            if not (kind == "tool" and name in self._allow_tools):
-                return self._answer(entry)
-        return self._run_live(entry, run)
+            if not may_go_live or self._prefer_recorded:
+                recorded = self._matcher.take(entry, self._new_redactor())
+                if recorded is not None or not may_go_live:
+                    return self._answer(entry, recorded)
+            if kind == "model" and self._budget is not None:
+                try:
+                    self._budget.spend()
+                except NodeproofError as error:
+                    self.failure = error
+                    raise
+        return self._run_live(entry, args, run)
 
-    def _answer(self, entry: BoundaryCall) -> Any:
-        redactor = self._new_redactor()
-        recorded = self._matcher.take(entry, redactor)
+    def _answer(self, entry: BoundaryCall, recorded: BoundaryCall | None) -> Any:
         if recorded is None:
-            shown = json.dumps(redactor(entry.args), ensure_ascii=False)
+            shown = json.dumps(self._new_redactor()(entry.args), ensure_ascii=False)
             self.failure = UnrecordedCallError(
                 f"No recording for {entry.kind} {entry.name!r} called from node {entry.node!r} "
                 f"with {shown[:300]}. Replay never makes real calls on its own"
             )
             raise self.failure
+        if recorded.origin == "human":
+            entry.origin = "human"
         try:
             if recorded.error is not None:
                 entry.error = recorded.error
@@ -82,12 +109,12 @@ class ReplaySession(LoggingSession):
             self.failure = error
             raise
 
-    def _run_live(self, entry: BoundaryCall, run: Callable[[], Any]) -> Any:
+    def _run_live(self, entry: BoundaryCall, args: Any, run: Callable[[Any], Any]) -> Any:
         entry.origin = "live"
         token = _inside_call.set(True)
         try:
             with allow_side_effects():
-                result = run()
+                result = run(args)
         except Exception as error:
             entry.error = describe_error(error, self.root)
             raise
@@ -107,17 +134,26 @@ def replay_run(
 ) -> ReplayResult:
     """Replay a trace from its input. Raises if any call has no recording."""
     recorded = trace.record
-    session = ReplaySession(recorded.calls, allow_tools, new_redactor)
-    with block_side_effects() as guard, tracing_context(enabled=False):
-        driver = Driver(factory, session, InMemorySaver(), root or Path.cwd())
-        try:
-            record = driver.run(decode(recorded.input), decode(recorded.resumes))
-        except NodeproofError as error:
-            raise session.failure or guard.violation or error from None
-    # The agent may have caught these, so check even after a normal finish.
-    if problem := session.failure or guard.violation:
-        raise problem
+    session = ReplaySession(recorded.calls, allow_tools=allow_tools, new_redactor=new_redactor)
+    driver = Driver(factory, session, InMemorySaver(), root or Path.cwd())
+    record = drive(driver, decode(recorded.input), decode(recorded.resumes))
     return ReplayResult(record=record, differences=compare(recorded, record, new_redactor()))
+
+
+def drive(
+    driver: Driver, input: Any, resumes: list[Any], *, from_checkpoint: str | None = None
+) -> RunRecord:
+    """Run with side effects blocked. The agent may catch our errors, so check for them after."""
+    with block_side_effects() as guard, tracing_context(enabled=False):
+        try:
+            record = driver.run(input, resumes, from_checkpoint=from_checkpoint)
+        except NodeproofError as error:
+            raise driver.session.failure or guard.violation or error from None
+    if guard.violation:
+        raise guard.violation
+    if driver.session.failure and not driver.partial:
+        raise driver.session.failure
+    return record
 
 
 def compare(recorded: RunRecord, replayed: RunRecord, redactor: Redactor) -> list[str]:
