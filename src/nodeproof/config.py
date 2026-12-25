@@ -7,7 +7,7 @@ import os
 import re
 import sys
 import tomllib
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import cast
 
@@ -48,8 +48,8 @@ class Config(BaseModel):
     """Folders to import the graph from, relative to the project."""
     redact: RedactConfig = Field(default_factory=RedactConfig)
 
-    def new_redactor(self) -> Redactor:
-        return Redactor(self.redact.fields, self.redact.patterns)
+    def new_redactor(self, env: Mapping[str, str] | None = None) -> Redactor:
+        return Redactor(self.redact.fields, self.redact.patterns, env)
 
 
 def load_config(root: Path) -> Config:
@@ -65,15 +65,21 @@ def load_config(root: Path) -> Config:
 def gemini_api_key(root: Path) -> str:
     """The key from the environment, or from ``.env`` in the project folder."""
     key = os.environ.get("GEMINI_API_KEY", "").strip()
-    path = root / ".env"
-    if not key and path.is_file():
-        for line in path.read_text(encoding="utf-8-sig").splitlines():
-            name, found, value = line.strip().removeprefix("export ").partition("=")
-            if found and name.strip() == "GEMINI_API_KEY":
-                key = value.strip().strip("\"'")
+    key = key or read_env_file(root).get("GEMINI_API_KEY", "")
     if not key:
         raise NodeproofError("Set GEMINI_API_KEY in the environment or in .env. See .env.example")
     return key
+
+
+def read_env_file(root: Path) -> dict[str, str]:
+    path = root / ".env"
+    values = {}
+    if path.is_file():
+        for line in path.read_text(encoding="utf-8-sig").splitlines():
+            name, found, value = line.strip().removeprefix("export ").partition("=")
+            if found and not name.startswith("#"):
+                values[name.strip()] = value.strip().strip("\"'")
+    return values
 
 
 def load_factory(entrypoint: str, root: Path, paths: Sequence[str] = (".",)) -> GraphFactory:

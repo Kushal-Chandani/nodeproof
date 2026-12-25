@@ -7,6 +7,7 @@ made by ``repr``, or as a name checked against a strict pattern. It can never be
 from __future__ import annotations
 
 import builtins
+import json
 import os
 import re
 from pathlib import Path
@@ -42,6 +43,9 @@ class GeneratedTest(BaseModel):
     expected_exception: str
     live: bool
 
+    def fixture_text(self) -> str:
+        return printable(self.fixture.model_dump_json(indent=2)) + "\n"
+
 
 class SavedTest(BaseModel):
     """A generated test and how it came about, kept with the run."""
@@ -72,7 +76,9 @@ def make_fixture(
             break
         before += execution.status == "interrupted"
     pauses = sum(e.status == "interrupted" for e in attempts)
-    calls = [c for c in trace.record.calls if c.task_id == task]
+    calls = [
+        c.model_copy(update={"task_id": None}) for c in trace.record.calls if c.task_id == task
+    ]
     for stub in stubs or []:
         if set(stub) != {"tool", "args", "response"}:
             raise NodeproofError('Each stub needs exactly "tool", "args", and "response"')
@@ -243,13 +249,16 @@ def _exception(name: str) -> tuple[str, str | None]:
     return cls, f"from {module} import {cls}"
 
 
+def printable(json_text: str) -> str:
+    """Escape invisible characters in JSON, such as ones that reverse the text a reviewer sees."""
+    return "".join(c if c.isprintable() or c == "\n" else json.dumps(c)[1:-1] for c in json_text)
+
+
 def write(test: GeneratedTest, folder: Path, *, replace: bool = False) -> tuple[Path, Path]:
     folder.mkdir(parents=True, exist_ok=True)
     path, fixture = folder / f"{test.name}.py", folder / f"{test.name}.json"
     if not replace and (path.exists() or fixture.exists()):
         raise NodeproofError(f"{path} already exists. Use --replace to write it again")
     path.write_text(test.source, encoding="utf-8", newline="\n")
-    fixture.write_text(
-        test.fixture.model_dump_json(indent=2) + "\n", encoding="utf-8", newline="\n"
-    )
+    fixture.write_text(test.fixture_text(), encoding="utf-8", newline="\n")
     return path, fixture

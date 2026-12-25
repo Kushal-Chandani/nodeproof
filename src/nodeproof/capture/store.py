@@ -66,6 +66,9 @@ class RunStore:
         path = self.folder(run_id) / name
         path.write_text(note.model_dump_json(indent=2) + "\n", encoding="utf-8", newline="\n")
 
+    def remove_note(self, run_id: str, name: str) -> None:
+        (self.folder(run_id) / name).unlink(missing_ok=True)
+
     def read_note(self, run_id: str, name: str, kind: type[M]) -> M | None:
         path = self.folder(run_id) / name
         if not path.is_file():

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Annotated, Any, NoReturn
 
@@ -23,10 +24,16 @@ from nodeproof.generate.derive import checks_from
 from nodeproof.generate.expectation import describe
 from nodeproof.generate.propose import propose, read_expectation
 from nodeproof.generate.render import SavedTest, graph_nodes, make_fixture, render, write
-from nodeproof.generate.verify import Outcome, Verification, source_at, verify_test
+from nodeproof.generate.verify import Outcome, Verification, run_test, source_at, verify_test
 from nodeproof.llm.base import CallBudget
 from nodeproof.llm.gemini import GeminiClient
 from nodeproof.models import RunRecord
+from nodeproof.pr.body import body, title
+from nodeproof.pr.evidence import Package, collect
+from nodeproof.pr.github import branch_name, default_base, new_file_diff
+from nodeproof.pr.github import create as create_pull_request
+from nodeproof.pr.github import run as run_command
+from nodeproof.pr.scan import stop_if_secrets
 from nodeproof.replay.engine import replay_run
 from nodeproof.signals.judge import judge_run
 from nodeproof.signals.labels import (
@@ -263,6 +270,7 @@ def generate(
             typer.echo("Nothing was saved")
             raise typer.Exit(1)
         path, _ = write(test, folder, replace=replace)
+        store.remove_note(run_id, VERIFICATION)  # it was about the earlier test
         store.write_note(
             run_id, GENERATED, SavedTest(test=test, expectation=expectation, correction=correction)
         )
@@ -270,6 +278,62 @@ def generate(
         _stop(error)
     typer.echo(f"Wrote {path.relative_to(root)}")
     typer.echo(f"Next: nodeproof verify {path.relative_to(root).as_posix()}")
+
+
+@app.command()
+def pr(
+    run_id: Annotated[str, typer.Argument(help="The run whose verified test to propose.")],
+    create: Annotated[
+        bool, typer.Option("--create", help="Open the pull request, after asking you.")
+    ] = False,
+    base: Annotated[str | None, typer.Option(help="Branch to merge into.")] = None,
+    folder: Annotated[
+        Path, typer.Option("--tests", help="Folder that holds the generated test.")
+    ] = Path("tests/nodeproof"),
+) -> None:
+    """Show the pull request for a verified test. Nothing is sent unless you use --create."""
+    root = Path.cwd()
+    try:
+        config = load_config(root)
+        package = collect(RunStore(root), run_id, root, (root / folder).resolve())
+        name, text = title(package), body(package)
+        own_ids = [run_id, *filter(None, [package.evidence.commit])]
+        texts = {**package.files, "the pull request text": f"{name}\n{text}"}
+        stop_if_secrets(texts, root, config.new_redactor, own_ids)
+        base = base or default_base(root)
+        typer.echo(new_file_diff(package.files))
+        typer.echo(f"Title:  {name}\nBranch: {branch_name(package)} into {base}\n\n{text}")
+        if not create:
+            typer.echo("Dry run: nothing was sent. Use --create to open this pull request")
+            return
+        repository = run_command("git", "remote", "get-url", "origin", cwd=root)
+        shown = re.sub(r"//[^/@]*@", "//", repository)
+        if not typer.confirm(f"Push the branch and open this pull request on {shown}?"):
+            typer.echo("Nothing was sent")
+            raise typer.Exit(1)
+        url = create_pull_request(
+            package,
+            title=name,
+            body=text,
+            base=base,
+            root=root,
+            check=lambda project: _check_on_base(package, project, folder),
+        )
+    except NodeproofError as error:
+        _stop(error)
+    typer.echo(f"Opened {url}")
+
+
+def _check_on_base(package: Package, project: Path, folder: Path) -> None:
+    """The base branch can differ from the code the test was made with."""
+    if package.live:
+        return
+    outcome = run_test(project / folder / f"{package.test_name}.py", project, ignore_xfail=False)
+    if outcome.result != "xfailed":
+        raise NodeproofError(
+            f"On the base branch the test ended as {outcome.result}, not as the known failure. "
+            f"Nothing was pushed. {outcome.message or ''}"
+        )
 
 
 def _diagnosed_node(diagnosis: Diagnosis | None) -> str:
