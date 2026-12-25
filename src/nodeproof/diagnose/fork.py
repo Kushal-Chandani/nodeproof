@@ -71,7 +71,8 @@ class Lab:
             if record.error and record.executions:
                 where = record.executions[-1].node
                 trial.crash = f"{render_error(record.error)} in {where!r}"
-            result = verdict(self.expectation, record)
+            # A crashed run is never right, even if an early step already wrote the right value.
+            result = False if record.error else verdict(self.expectation, record)
             if result is None:
                 trial.undecided += 1
                 trial.problem = problem or "The run ended too early to decide"

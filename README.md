@@ -85,7 +85,7 @@ import nodeproof
 class State(TypedDict, total=False):
     city: str
     forecast: dict
-    advice: str
+    take_coat: bool
 
 
 @nodeproof.record_tool
@@ -98,7 +98,7 @@ def look_up(state: State) -> State:
 
 
 def advise(state: State) -> State:
-    return {"advice": "Take a coat" if state["forecast"]["temperature"] < 10 else "No coat"}
+    return {"take_coat": state["forecast"]["temperature"] < 10}
 
 
 def build_graph() -> StateGraph:
@@ -159,8 +159,11 @@ suggestion until you confirm it with `mark`.
 `expect.json`:
 
 ```json
-{"kind": "state_value", "path": ["advice"], "equals": "Take a coat"}
+{"kind": "state_value", "path": ["take_coat"], "equals": true}
 ```
+
+Check decisions, such as a value, a route, or a tool call. Do not check exact wording, because a
+corrected run can word things differently and still be right.
 
 ```bash
 uv run nodeproof diagnose 20261225-101500-3fa9c1 --expect expect.json
@@ -191,7 +194,7 @@ fixture beside it. It runs your real node, and is marked as a known failure unti
 )
 def test_advise_3fa9c1() -> None:
     result = CASE.run_node()
-    assert result.state_value("advice") == "Take a coat"
+    assert result.state_value("take_coat") is True
 ```
 
 **8. Check the test against your fix.** Give a branch, a commit, or a folder that has the fix.
@@ -282,13 +285,13 @@ flowchart LR
 - **Replay** runs your real node code but answers model and tool calls from the recording. If
   your code makes a call that was not recorded, replay stops with an error, even if your agent
   catches the exception. Real tools run only if you name them with `--allow-tool`.
-- **Diagnosis** tests up to five suspects. For each, Gemini sees what that node knew and
-  what simple rules noticed about it, but not what the right outcome was. It says what the node should have
-  done, or that it did its job. nodeproof then continues the run from the
-  checkpoint before the node, once with the correction and once without. If the run also comes out
-  right without it, the experiment proves nothing and is reported as inconclusive. When a real
-  model is involved, each side runs three times. A later node can hide a mistake, so the earliest
-  node whose correction works every time is chosen, and all that worked are listed.
+- **Diagnosis** tests up to five suspects. For each, Gemini sees what that node knew and what
+  simple rules noticed about it, but not what the right outcome was. It says what the node should
+  have done, or that it did its job. nodeproof then continues the run from the checkpoint before
+  the node, with the correction and without. If the run also comes out right without it, the
+  experiment proves nothing and is reported as inconclusive. When a real model is involved, each
+  side runs three times. A later node can hide a mistake, so the earliest node whose correction
+  works every time is chosen, and all that worked are listed.
 - **A generated test** runs one real node from its saved state. Calls are answered from the
   fixture. Text from a trace only ever enters the test as an escaped literal, never as code.
 - **The judge** must quote the trace exactly. If any quote is not in the trace, its verdict is
@@ -302,7 +305,42 @@ repository, so you can recompute the results without an API key, apart from the 
 
 ### Finding the node at fault
 
-@@DIAGNOSE@@
+Each bug was diagnosed twice. The baseline is Gemini's own first answer, given the same trace,
+description, and expected outcome, but no experiments.
+
+| | nodeproof | Just asking Gemini |
+|---|---|---|
+| **Ten demo bugs, used to improve the method** | | |
+| Right node named | 17 of 20 | 16 of 20 |
+| Wrong node named | 0 of 20 | 4 of 20 |
+| Inconclusive | 3 of 20 | 0 of 20 |
+| Right node in the top three | 20 of 20 | 18 of 20 |
+| **Eight held-out bugs** | | |
+| Right node named | 12 of 16 | 11 of 16 |
+| Wrong node named | 0 of 16 | 5 of 16 |
+| Inconclusive | 4 of 16 | 0 of 16 |
+| Right node in the top three | 15 of 16 | 12 of 16 |
+
+- **It finds the right node about as often as Gemini alone.** A lead of one is too small to mean
+  anything with so few bugs. The difference is in the misses: nodeproof said it could not tell,
+  and Gemini named the wrong node.
+- **What it missed:** a crash on an undelivered order (both times), a denied request sent to the
+  refund step, a rejected approval treated as approved, an off-by-one in the refund window (once
+  each), and a wrong status in the final reply (both times). In each case Gemini did not suggest a
+  correction that worked, or said that the faulty node was fine.
+- **What Gemini missed on its own:** mostly bugs where a later node shows the damage. It blamed
+  the node that crashed, or the one that chose the amount.
+- The first version named 14 of 20 on the ten demo bugs, fewer than Gemini. It was then improved
+  using those bugs. The held-out bugs were written after the prompts were final. One fix came
+  later, from trying the example in this README: a corrected run that still crashes no longer
+  counts as fixed. It did not change the held-out score.
+- "Never wrong" holds only for these 36 diagnoses. It was wrong once on that example, before the
+  fix.
+- Gemini often listed fewer than three nodes, which lowers its top-three score.
+
+```bash
+uv run python -m evals.diagnose_eval
+```
 
 ### Which bugs can it write a test for?
 
@@ -375,7 +413,7 @@ uv run python -m evals.judge_eval --reasons
   dependency.
 - Tests for a prompt bug call the real model. They carry the `live` marker and are skipped unless
   `NODEPROOF_LIVE` is set.
-@@PLATFORMS@@
+- Only tested on Windows so far.
 
 ## Similar tools
 

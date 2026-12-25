@@ -513,3 +513,23 @@ def test_a_model_service_failure_is_not_a_result(tmp_path: Path) -> None:
     lab = Lab(trace, chain, tmp_path, store, read_expectation(WANT_11), budget)
     with pytest.raises(ModelError, match="usage limit"):
         diagnose(lab, OutOfQuota(["one"], {}, budget))
+
+
+def test_a_run_that_still_crashes_is_not_fixed(tmp_path: Path) -> None:
+    def crash(state: State) -> State:
+        return {"c": state["b"]}  # nobody writes b
+
+    def build() -> Any:
+        graph = StateGraph(State)
+        graph.add_node("one", lambda s: {"a": 5})
+        graph.add_node("two", crash)
+        graph.add_edge(START, "one")
+        graph.add_edge("one", "two")
+        graph.add_edge("two", END)
+        return graph
+
+    # "one" writes the final answer in advance, which does not stop "two" from crashing.
+    answers = {"one": fix(c=11), "two": fix(c=11)}
+    result, _ = run_diagnosis(tmp_path, build, WANT_11, ["one", "two"], answers)
+    assert result.nodes == ["two"]
+    assert status(result)["one"] == "not_fixed"

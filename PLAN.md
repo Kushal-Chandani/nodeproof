@@ -126,6 +126,8 @@ After each phase: run tests, ruff and mypy; show real output; commit locally; st
 - `--max-calls` is a hard stop, checked before each call.
 - Report top-1 and top-3 against the ask-Gemini baseline, listing every miss.
 
+**Phase 5 result:** right node named in 17 of 20 diagnoses of the demo bugs and 12 of 16 of the held-out bugs, never a wrong one. Asking Gemini directly: 16 of 20 and 11 of 16. The README lists every miss.
+
 **6. Pull request.** Dry run by default; real PR only after confirmation. File allowlist: test, fixture, evidence. `gh` and `git` run with argument lists, never a shell, and the body goes through a file. Trace text is escaped, length-limited, and has mentions and links disabled. Tested with malicious traces against fake `gh`.
 
 **7. Release.** README, `nodeproof demo`, CONTRIBUTING, CI, built wheel installed in a clean environment. Not published.
