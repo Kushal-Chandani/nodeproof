@@ -57,7 +57,7 @@ The tests run offline and need no API key.
 4. Update the README if you changed what users see.
 5. Open a pull request against `main`.
 
-There is no CI yet, so please say in the pull request that the checks pass on your machine.
+CI runs the same checks on Linux with Python 3.11 to 3.13, and on Windows.
 
 ### What makes a pull request easy to merge
 
@@ -76,7 +76,9 @@ There is no CI yet, so please say in the pull request that the checks pass on yo
 | `src/nodeproof/capture/` | Wrapping nodes, redaction, and saving runs |
 | `src/nodeproof/replay/` | Matching calls to the recording, and blocking side effects |
 | `src/nodeproof/signals/` | Exceptions, human labels, and the judge |
+| `src/nodeproof/diagnose/` | Ranking suspects, corrections, forks, and the verdict |
 | `src/nodeproof/generate/` | Checks, writing the test, and verifying it |
+| `src/nodeproof/pr/` | Evidence, pull request text, the secret scan, and git |
 | `src/nodeproof/testing.py` | What generated tests import |
 | `src/nodeproof/llm/` | The model interface and the Gemini client |
 | `src/nodeproof/demo/` | The refund agent and its planted bugs |
@@ -95,6 +97,8 @@ nodeproof is only useful if its claims hold up. Tests enforce many of these rule
 - **Treat trace content as untrusted.** It must not act as instructions to a model, become Python
   code, or reach a shell.
 - **A model's opinion is only a suggestion.** It never decides whether something passes.
+- **Do not tune on the held-out bugs.** `evals/heldout.json` shows how well diagnosis does on bugs
+  it was not adjusted for. If you change the method because of them, add new ones.
 - **Report results as measured,** including failures, and say which model produced them.
 
 ## Adding a demo case
@@ -116,9 +120,11 @@ those replies may no longer apply, and the test tells you so. To collect new one
 ```bash
 uv run python -m evals.judge_eval --live       # 104 requests
 uv run python -m evals.generate_eval --live    # about 50 requests
+uv run python -m evals.diagnose_eval --live    # about 250 requests
+uv run python -m evals.demo_replies            # copies the replies that `nodeproof demo` uses
 ```
 
-The judge evaluation saves each reply as it arrives, so if you reach a rate limit,
+The judge and diagnosis evaluations save replies as they arrive, so if you reach a rate limit,
 run it again later to continue. Commit the updated recordings and results together, and mention
 any change in accuracy in the pull request. If you have no key, say so and a maintainer can run
 it.

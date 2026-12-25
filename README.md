@@ -2,93 +2,73 @@
 
 **Turn a failed LangGraph run into a regression test you can trust.**
 
+[![CI](https://github.com/Kushal-Chandani/nodeproof/actions/workflows/ci.yml/badge.svg)](https://github.com/Kushal-Chandani/nodeproof/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
-[![Status: in development](https://img.shields.io/badge/status-in%20development-orange.svg)](#project-status)
+[![Status: alpha](https://img.shields.io/badge/status-alpha-orange.svg)](#limitations)
 
 When an agent goes wrong, the step that shows the error is often not the step that caused it.
-nodeproof records a LangGraph run and replays it offline against your real node code. The goal
-is to find the node at fault by experiment, write a pytest test for it, and open a pull request
-with the evidence.
+nodeproof records a LangGraph run, corrects one node at a time to see which correction fixes the
+run, and writes a pytest test for that node. It checks that the test fails for the right reason
+and passes once the bug is fixed, then opens a pull request with the evidence.
 
-> [!IMPORTANT]
-> nodeproof is in development and not on PyPI yet. Recording, replay, failure
-> labelling, and test generation work today. Finding the faulty node and opening pull requests
-> are [planned](#project-status).
+> [!NOTE]
+> nodeproof is an alpha release and not on PyPI yet. Install it from GitHub as shown below.
 
 ## Contents
 
-- [Project status](#project-status)
-- [Installation](#installation)
-- [Try the demo](#try-the-demo)
+- [Quickstart](#quickstart)
 - [Use it with your own agent](#use-it-with-your-own-agent)
 - [Commands](#commands)
 - [Configuration](#configuration)
 - [How it works](#how-it-works)
-- [How accurate is the judge?](#how-accurate-is-the-judge)
+- [Results](#results)
 - [Privacy and safety](#privacy-and-safety)
 - [Limitations](#limitations)
 - [Similar tools](#similar-tools)
 - [Contributing](#contributing)
 - [License](#license)
 
-## Project status
+## Quickstart
 
-| Stage | What it does | Command | Status |
-|---|---|---|---|
-| Capture | Record a run: nodes, routes, model and tool calls, errors, checkpoints | `capture` | Works |
-| Replay | Rerun your node code offline against the recording | `verify` | Works |
-| Flag failures | Exceptions, your own label, or a suggestion from Gemini | `mark`, `judge` | Works |
-| Generate a test | Write a pytest file and check that it fails for the right reason | `generate`, `verify` | Works |
-| Find the faulty node | Correct one node at a time from a checkpoint and see what fixes the run | `diagnose` | Planned |
-| Open a pull request | Propose the test with its evidence, after you confirm | `pr` | Planned |
-
-The design and its known risks are in [PLAN.md](PLAN.md).
-
-## Installation
-
-You need Python 3.11 or newer, [uv](https://docs.astral.sh/uv/), and git.
-
-To try nodeproof or work on it:
+You need Python 3.11 or newer, [uv](https://docs.astral.sh/uv/), and git. The demo runs offline
+and needs no API key.
 
 ```bash
 git clone https://github.com/Kushal-Chandani/nodeproof.git
 cd nodeproof
 uv sync
+uv run nodeproof demo
 ```
 
-To add it to your own project:
+The demo takes a refund agent with a planted bug through the whole pipeline. The agent crashes in
+`issue_refund`, and Gemini, asked directly, blames that node. The experiments show otherwise:
+
+```text
+=== 2. diagnose: correct one node at a time, and see what fixes the run
+  ...
+  lookup_order: fixed
+      came out right: 3 of 3 with the correction, 0 of 3 without
+  issue_refund: not fixed
+  ...
+  Asked directly, without experiments, Gemini blamed: issue_refund
+  Node at fault, by experiment: lookup_order
+```
+
+It then prints the test, the result of checking it, and the pull request it would propose. The
+demo's tools and agent model are fakes, and Gemini's replies were recorded earlier.
+
+There are ten planted bugs in total. `uv run nodeproof demo --all` runs every faulty agent, and
+`uv run nodeproof demo c05` shows one of them. Both exit with code 1, because the agent's outcome
+is wrong.
+
+## Use it with your own agent
+
+Add nodeproof to your project:
 
 ```bash
 uv add --dev "nodeproof @ git+https://github.com/Kushal-Chandani/nodeproof"
 ```
-
-## Try the demo
-
-The bundled demo is a refund agent with ten planted bugs. It runs offline with fake tools and a
-scripted model, so it needs no API key.
-
-```bash
-uv run nodeproof demo                # run all ten faulty versions
-uv run nodeproof demo --fixed        # run the corrected versions
-uv run nodeproof demo c03            # look at one failure
-```
-
-The last command prints:
-
-```text
-c03  WRONG    resolution, refunds, error
-  message:  I want a refund for ORD-1001. It arrived broken.
-  path:     classify -> lookup_order -> check_policy -> decide
-  expected: {"resolution":"refunded","refunds":[{"order_id":"ORD-1001","amount_cents":4000}],"approvals_requested":0,"error":null}
-  actual:   {"resolution":null,"refunds":[],"approvals_requested":0,"error":"KeyError"}
-  error:    KeyError('currency')
-0 correct, 1 wrong (scripted model, offline)
-```
-
-The demo exits with code 1 when a run has the wrong outcome, so that is expected here.
-
-## Use it with your own agent
 
 **1. Provide a function that returns your graph before it is compiled.** nodeproof wraps the
 nodes and adds its own checkpointer, so leave out `.compile()`.
@@ -175,20 +155,33 @@ uv run nodeproof mark 20261225-101500-3fa9c1 --note "It should have advised taki
 You can also ask Gemini for an opinion with `nodeproof judge RUN_ID`. Its verdict stays a
 suggestion until you confirm it with `mark`.
 
-**6. Write the test.** Name the node you think is at fault and what it should have done. Save
-this as `expect.json`:
+**6. Find the node at fault.** Say what the whole run should have done. Save this as
+`expect.json`:
 
 ```json
 {"kind": "state_value", "path": ["advice"], "equals": "Take a coat"}
 ```
 
 ```bash
-uv run nodeproof generate 20261225-101500-3fa9c1 --node advise --expect expect.json
+uv run nodeproof diagnose 20261225-101500-3fa9c1 --expect expect.json
 ```
 
-Without `--expect`, Gemini suggests the checks. Either way, nothing is saved until you agree. The
-result is an ordinary pytest file in `tests/nodeproof/` with a small JSON fixture beside it. It
-runs your real node, and is marked as a known failure until you fix the bug:
+This needs a [Gemini API key](#configuration). Without `--expect`, Gemini suggests the checks and
+you confirm them. A corrected run can need answers that were never recorded. nodeproof then stops
+and tells you what to allow: `--allow-tool NAME` really runs that tool, and `--live-model` lets
+your agent call its real models. `--max-calls` is a hard limit on model calls.
+
+If you already know which node is at fault, skip this step and use `--node` in the next one.
+
+**7. Write the test.**
+
+```bash
+uv run nodeproof generate 20261225-101500-3fa9c1
+```
+
+You see what the test will check, and nothing is saved until you agree. To choose the checks
+yourself, use `--expect`. The result is an ordinary pytest file in `tests/nodeproof/` with a JSON
+fixture beside it. It runs your real node, and is marked as a known failure until you fix the bug:
 
 ```python
 @pytest.mark.xfail(
@@ -201,14 +194,26 @@ def test_advise_3fa9c1() -> None:
     assert result.state_value("advice") == "Take a coat"
 ```
 
-**7. Check the test against your fix.** Give a branch, a commit, or a folder that has the fix.
+**8. Check the test against your fix.** Give a branch, a commit, or a folder that has the fix.
 
 ```bash
 uv run nodeproof verify tests/nodeproof/test_advise_3fa9c1.py --fixed-ref my-fix
 ```
 
 It is verified only if it fails on your current code for the expected reason and passes on the
-fixed code. An import error or an unrecorded call never counts as the expected failure.
+fixed code. An import error or an unrecorded call never counts as the expected failure. If you
+have no fix yet, leave out `--fixed-ref`. The test then runs with the diagnosed node's output
+corrected, which is weaker evidence and is labelled that way.
+
+**9. Propose it.** This prints the exact files and pull request text, and sends nothing:
+
+```bash
+uv run nodeproof pr 20261225-101500-3fa9c1
+```
+
+Add `--create` to open the pull request with the [GitHub CLI](https://cli.github.com/). It asks
+first. The pull request holds only the test, its fixture, and the evidence, never a change to your
+application code.
 
 ## Commands
 
@@ -216,12 +221,15 @@ fixed code. An import error or an unrecorded call never counts as the expected f
 |---|---|
 | `nodeproof capture [GRAPH] --input FILE [--resume FILE]...` | Run the agent and save a redacted recording |
 | `nodeproof verify RUN_ID [--allow-tool NAME]...` | Replay offline and compare the outcome |
-| `nodeproof generate RUN_ID --node NAME [--expect FILE] [--live]` | Write a test, after you confirm what it checks |
+| `nodeproof diagnose RUN_ID [--expect FILE] [--allow-tool NAME]... [--live-model] [--max-calls N]` | Find the node at fault by experiment |
+| `nodeproof generate RUN_ID [--node NAME] [--expect FILE] [--live]` | Write a test, after you confirm what it checks |
 | `nodeproof verify TEST_FILE [--fixed-ref REF \| --fixed-path DIR]` | Check that a test fails now and passes once fixed |
 | `nodeproof mark RUN_ID --note TEXT` | Label a run as a failure, and say what should have happened |
 | `nodeproof mark RUN_ID --ok` | Label a run as correct |
 | `nodeproof judge RUN_ID` | Ask Gemini whether the run went wrong |
-| `nodeproof demo [CASE] [--fixed] [--export DIR]` | Run a demo case, or write its source to a folder |
+| `nodeproof pr RUN_ID [--create]` | Show the pull request, or open it after you confirm |
+| `nodeproof demo` | Run the whole pipeline on a bundled agent, offline |
+| `nodeproof demo CASE [--fixed] [--export DIR]` | Run one demo bug, or write its source to a folder |
 
 Add `--help` to any command for its options. Recordings are saved in `.nodeproof/runs/`.
 Add `.nodeproof/` to your `.gitignore`.
@@ -235,7 +243,7 @@ graph = "my_agent:build_graph"        # so you can leave it out of `capture`
 model = "gemini-3.5-flash-lite"       # this is the default
 paths = ["."]                         # folders to import the graph from, such as "src"
 description = """
-What the agent is supposed to do. The judge missed fewer failures with this.
+What the agent is supposed to do. The judge and the diagnosis work better with this.
 """
 
 [redact]
@@ -243,31 +251,30 @@ fields = ["loyalty_id"]               # extra field names to redact
 patterns = ['EMP-\d+']                # extra regular expressions to redact
 ```
 
-Only `judge`, `generate` without `--expect`, and live tests need a Gemini API key. Set `GEMINI_API_KEY` in your environment, or copy
+`judge` and `diagnose` need a Gemini API key, and so does any command that has to suggest checks. Set `GEMINI_API_KEY` in your environment, or copy
 [.env.example](.env.example) to `.env` in the same folder and fill it in.
 
 > [!NOTE]
-> In December 2026, the free tier allowed only 20 requests per day for `gemini-helium`. The
-> default, `gemini-3.5-flash-lite`, allowed more than 100.
+> In December 2026, the free tier allowed 500 requests per day for the default model,
+> `gemini-3.5-flash-lite`, and 20 for `gemini-helium`. A diagnosis uses about 5 to 12.
 
 ## How it works
 
 ```mermaid
 flowchart LR
     agent["Your graph"] --> capture
-    capture -->|redacted| run[("Saved run")]
-    run --> verify["verify: replay offline"]
+    capture -->|redacted| run[("Saved run and<br/>checkpoints")]
     run --> label["mark / judge"]
-    label -.-> diagnose
-    label --> generate
-    diagnose -.-> generate
-    generate -.-> pr["pr"]
-
-    classDef planned stroke-dasharray: 5 5
-    class diagnose,pr planned
+    label --> diagnose
+    subgraph diagnose["diagnose"]
+        direction TB
+        rank["Rank suspects:<br/>rules and Gemini"] --> fork["Continue from the checkpoint before<br/>a node, with and without a correction"]
+        fork --> pick["Earliest correction<br/>that fixes the run"]
+    end
+    diagnose --> generate["generate: pytest test<br/>and fixture"]
+    generate --> verify["verify: fails now,<br/>passes once fixed"]
+    verify --> pr["pr: dry run, then<br/>your confirmation"]
 ```
-
-Dashed steps are planned.
 
 - **Capture** wraps every node and conditional edge, then records what goes in and out, along
   with each model call, tool call, error, and checkpoint. It then replays the run once and tells
@@ -275,34 +282,29 @@ Dashed steps are planned.
 - **Replay** runs your real node code but answers model and tool calls from the recording. If
   your code makes a call that was not recorded, replay stops with an error, even if your agent
   catches the exception. Real tools run only if you name them with `--allow-tool`.
+- **Diagnosis** tests up to five suspects. For each, Gemini sees what that node knew and
+  what simple rules noticed about it, but not what the right outcome was. It says what the node should have
+  done, or that it did its job. nodeproof then continues the run from the
+  checkpoint before the node, once with the correction and once without. If the run also comes out
+  right without it, the experiment proves nothing and is reported as inconclusive. When a real
+  model is involved, each side runs three times. A later node can hide a mistake, so the earliest
+  node whose correction works every time is chosen, and all that worked are listed.
 - **A generated test** runs one real node from its saved state. Calls are answered from the
   fixture. Text from a trace only ever enters the test as an escaped literal, never as code.
 - **The judge** must quote the trace exactly. If any quote is not in the trace, its verdict is
   rejected.
 
-## How accurate is the judge?
+## Results
 
-Measured with `gemini-3.5-flash-lite` on 26 demo runs (10 failing, 16 correct), each judged twice:
+Everything here was measured with `gemini-3.5-flash-lite` on one small demo agent, by the same
+person who wrote the bugs. Expect worse results on real agents. Gemini's replies are saved in the
+repository, so you can recompute the results without an API key, apart from the live prompt tests.
 
-| | With a description of the agent | Without |
-|---|---|---|
-| Missed failures | 2 of 20 | 7 of 20 |
-| False positives | 0 of 32 | 2 of 32 |
+### Finding the node at fault
 
-Read these numbers with care:
+@@DIAGNOSE@@
 
-- All runs come from one small demo agent, and its description was written with the bugs in mind.
-  Expect worse results on real agents.
-- The two misses with a description are the same bug: a manager approved a smaller refund, and
-  the agent paid the full amount.
-
-Gemini's replies are saved in the repository, so you can recompute the table without a key:
-
-```bash
-uv run python -m evals.judge_eval --reasons
-```
-
-## Which bugs can it write a test for?
+### Which bugs can it write a test for?
 
 For each of the ten demo bugs, the node and the check were written by hand, and the test was
 verified against the corrected agent.
@@ -322,14 +324,35 @@ verified against the corrected agent.
   Gemini were improved once after seeing its first answers to these same bugs, so expect less on
   yours.
 
+### How accurate is the judge?
+
+Measured on 26 demo runs (10 failing, 16 correct), each judged twice:
+
+| | With a description of the agent | Without |
+|---|---|---|
+| Missed failures | 2 of 20 | 7 of 20 |
+| False positives | 0 of 32 | 2 of 32 |
+
+The description was written with the bugs in mind. The two misses with a description are the same
+bug: a manager approved a smaller refund, and the agent paid the full amount.
+
+```bash
+uv run python -m evals.judge_eval --reasons
+```
+
 ## Privacy and safety
 
 - **Redaction happens before anything is saved.** API keys, tokens, emails, phone numbers, card
   numbers, and fields with names such as `password` or `full_name` are replaced. This is best
   effort. A name in free text is only caught if it also appears in one of those fields. Check a
   recording before you share it.
-- **`judge` sends the redacted trace to Google.** nodeproof asks Google not to store the request.
+- **`judge`, `diagnose`, and suggested checks send the redacted trace to Google.** nodeproof asks Google not to store the request.
   On the free tier, Google may still use it to improve its products.
+- **Trace text is treated as untrusted.** It can contain text from your customers or from web pages.
+  It reaches Gemini only as marked data, tests only as escaped literals, and pull requests only as
+  inline code. A model that reads hostile text can still be misled, which is why experiments and
+  you decide, not the model.
+- **`pr` scans again for secrets** and stops if it finds any.
 - **Replay blocks network access and starting programs, but it is not a sandbox.** It does not
   stop your node code from writing to files or a local database.
 
@@ -338,7 +361,11 @@ verified against the corrected agent.
 - Async nodes, streaming model calls, `Send`, and several interrupts at the same time are not
   supported. nodeproof stops with an error when it meets one.
 - Nodes that use the current time or random values may not replay. Capture tells you.
-- A subgraph is recorded as a single node.
+- A subgraph is recorded and corrected as a single node. Parallel nodes are corrected one at a
+  time.
+- Diagnosis finds a single node. If two nodes must both be fixed, it is inconclusive.
+- If a node runs several times, only its last run is corrected and tested.
+- A bug inside a tool, or in the graph's wiring between nodes that make no choice, is not found.
 - Graph state must be something LangGraph can save in a checkpoint.
 - A generated test covers one node, started from its saved state. It cannot check what later
   nodes do.
@@ -348,21 +375,21 @@ verified against the corrected agent.
   dependency.
 - Tests for a prompt bug call the real model. They carry the `live` marker and are skipped unless
   `NODEPROOF_LIVE` is set.
-- Only tested on Windows so far.
+@@PLATFORMS@@
 
 ## Similar tools
 
 Based on each project's own documentation in December 2026:
 
-| Tool | Consider it if you want to |
-|---|---|
-| [LangSmith Engine](https://docs.langchain.com/langsmith/engine) | Find recurring problems across production traces, and get pull requests that propose fixes |
-| [Runtape](https://github.com/RehanMohammed985/runtape) | Find which part of the *context* led to a decision, with or without LangGraph |
-| [Stepfork](https://github.com/utsab345/stepfork) | Record, replay, and export pytest tests today, with or without LangGraph |
-| [TraceGuard AI](https://saurabh-oss.github.io/traceguard-ai/) | Turn monitoring alerts into pull requests that patch the code |
+| Tool | What it does | How nodeproof differs |
+|---|---|---|
+| [LangSmith Engine](https://docs.langchain.com/langsmith/engine) | Finds recurring problems across production traces, diagnoses them, and opens pull requests that propose fixes | Runs locally on one failure, and proposes a test, never a fix |
+| [Runtape](https://github.com/RehanMohammed985/runtape) | Reruns a decision to find which part of the *context* caused it, measures candidate fixes, and writes a test | Looks for the faulty *node* in a graph, and tests your node code |
+| [Stepfork](https://github.com/utsab345/stepfork) | Records, replays, and compares runs, forks a trace at a step, and exports pytest tests, with or without LangGraph | Chooses the step by experiment, and checks each test against a fix |
+| [TraceGuard AI](https://saurabh-oss.github.io/traceguard-ai/) | Turns monitoring alerts into pull requests that patch the code | Never changes application code |
 
-nodeproof has a narrower aim: to show by experiment which LangGraph *node* caused a failure, and
-to propose a test, never a change to your application code. That part is still being built.
+These tools do more than nodeproof in many ways. Runtape and Stepfork do not need LangGraph and
+are on PyPI. There are several projects named Traceguard, and this is the one that matched best.
 
 ## Contributing
 
