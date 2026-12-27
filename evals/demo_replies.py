@@ -1,4 +1,4 @@
-"""Copies the demo's Gemini replies out of the evaluation recordings.
+"""Copies the demo's model replies out of the evaluation recordings.
 
 uv run python -m evals.demo_replies
 """

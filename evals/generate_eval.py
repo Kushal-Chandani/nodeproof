@@ -3,7 +3,7 @@
 The guilty node and the checks are given by hand here, as a person would give them.
 
 uv run python -m evals.generate_eval           # the offline bugs
-uv run python -m evals.generate_eval --live    # also the prompt bugs, and Gemini's own checks
+uv run python -m evals.generate_eval --live    # also the prompt bugs, and the model's own checks
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from evals.answer_key import load_answer_key
 from evals.recorded import RecordedClient
 from nodeproof.capture.recorder import capture_run
 from nodeproof.capture.store import RunStore
-from nodeproof.config import gemini_api_key
+from nodeproof.config import openai_api_key
 from nodeproof.demo.cases import case_ids, load_build_graph, load_case, policy, write_agent
 from nodeproof.demo.runner import run_case
 from nodeproof.demo.scripted_model import ScriptedModel
@@ -32,13 +32,13 @@ from nodeproof.generate.propose import propose, read_expectation
 from nodeproof.generate.render import graph_nodes, make_fixture, render, write
 from nodeproof.generate.verify import Verification, verify_test
 from nodeproof.llm.base import CallBudget
-from nodeproof.llm.gemini import GeminiClient
+from nodeproof.llm.openai import OpenAIClient
 from nodeproof.models import Correction, RunTrace
 
 ROOT = Path(__file__).parents[1]
 RECORDINGS = ROOT / "evals" / "recordings"
 RESULTS = ROOT / "evals" / "results"
-MODEL = "gemini-3.5-flash-lite"
+MODEL = "gpt-6-luna"
 
 
 @dataclass(frozen=True)
@@ -201,7 +201,7 @@ def evaluate(items: list[Prepared], *, corrected: bool = True) -> list[Row]:
 
 
 def evaluate_suggestions(items: list[Prepared], client: RecordedClient) -> list[Row]:
-    """Let Gemini suggest the checks from the trace and the note, then verify them the same way."""
+    """Let the model suggest checks from the trace and the note, then verify them the same way."""
 
     def one(item: Prepared) -> Row:
         note = SPECS[item.case].note
@@ -261,7 +261,7 @@ def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     os.environ["NODEPROOF_DEMO_KEY_FOLDER"] = str(ROOT)
     budget = CallBudget(30)
-    live = GeminiClient(gemini_api_key(ROOT), MODEL, budget=budget) if args.live else None
+    live = OpenAIClient(openai_api_key(ROOT), MODEL, budget=budget) if args.live else None
     client = RecordedClient(RECORDINGS / f"generate-{MODEL}.json", MODEL, live)
     with tempfile.TemporaryDirectory() as folder:
         items = prepare(Path(folder))

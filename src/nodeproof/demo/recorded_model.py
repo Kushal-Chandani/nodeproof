@@ -1,4 +1,4 @@
-"""Plays back real Gemini replies that ship with the demo."""
+"""Plays back real OpenAI replies that ship with the demo."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from typing import Any
 
 from nodeproof.llm.base import CallBudget, ModelError, ModelReply
 
-MODEL = "gemini-3.5-flash-lite"
+MODEL = "gpt-6-luna"
 
 
 def request_key(system: str, prompt: str, schema: dict[str, Any]) -> str:

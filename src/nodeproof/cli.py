@@ -12,7 +12,7 @@ import typer
 from nodeproof import __version__, show
 from nodeproof.capture.recorder import capture_run
 from nodeproof.capture.store import DIAGNOSIS, GENERATED, JUDGEMENT, LABEL, VERIFICATION, RunStore
-from nodeproof.config import FILE_NAME, gemini_api_key, load_config, load_factory
+from nodeproof.config import FILE_NAME, load_config, load_factory, openai_api_key
 from nodeproof.demo.cases import Case, case_ids, load_case, policy, write_agent
 from nodeproof.demo.runner import differences, run_case
 from nodeproof.demo.tour import tour
@@ -27,7 +27,7 @@ from nodeproof.generate.propose import propose, read_expectation
 from nodeproof.generate.render import SavedTest, graph_nodes, make_fixture, render, write
 from nodeproof.generate.verify import run_test, source_at, verify_test
 from nodeproof.llm.base import CallBudget
-from nodeproof.llm.gemini import GeminiClient
+from nodeproof.llm.openai import OpenAIClient
 from nodeproof.pr.body import body, title
 from nodeproof.pr.evidence import Package, collect
 from nodeproof.pr.github import branch_name, default_base, new_file_diff
@@ -179,7 +179,7 @@ def generate(
     expect: Annotated[
         Path | None,
         typer.Option(
-            help="JSON file with the checks. Without it, they come from the diagnosis or Gemini."
+            help="JSON file with the checks. Without it, they come from the diagnosis or the model."
         ),
     ] = None,
     stub: Annotated[
@@ -222,7 +222,7 @@ def generate(
             typer.echo(
                 f"Asking {config.model} to suggest checks, using the redacted trace.", err=True
             )
-            client = GeminiClient(gemini_api_key(root), config.model, budget=CallBudget(5))
+            client = OpenAIClient(openai_api_key(root), config.model, budget=CallBudget(5))
             expectation, reason = propose(
                 trace,
                 client,
@@ -331,7 +331,9 @@ def diagnose(
     run_id: Annotated[str, typer.Argument(help="The failed run.")],
     expect: Annotated[
         Path | None,
-        typer.Option(help="JSON file with checks on the whole run. Without it, Gemini suggests."),
+        typer.Option(
+            help="JSON file with checks on the whole run. Without it, they are suggested."
+        ),
     ] = None,
     resume: Annotated[
         list[Path] | None,
@@ -364,7 +366,7 @@ def diagnose(
         note = label.should_have_happened if label else None
         factory = load_factory(trace.entrypoint, root, config.paths)
         budget = CallBudget(max_calls)
-        client = GeminiClient(gemini_api_key(root), config.model, budget=budget)
+        client = OpenAIClient(openai_api_key(root), config.model, budget=budget)
         typer.echo(
             f"Sending parts of the redacted trace to {config.model}, "
             f"with at most {max_calls} model calls.",
@@ -459,16 +461,16 @@ def mark(
 
 @app.command()
 def judge(run_id: Annotated[str, typer.Argument(help="The run to judge.")]) -> None:
-    """Ask Gemini whether a run went wrong. Its answer is a suggestion until you confirm it."""
+    """Ask the model whether a run went wrong. Its answer is a suggestion until you confirm it."""
     root = Path.cwd()
     store = RunStore(root)
     try:
         trace = store.load(run_id)
         config = load_config(root)
-        client = GeminiClient(gemini_api_key(root), config.model, budget=CallBudget(5))
+        client = OpenAIClient(openai_api_key(root), config.model, budget=CallBudget(5))
         typer.echo(
             f"Sending the redacted trace to {config.model}. "
-            "On Gemini's free tier, Google may use it to improve its products.",
+            "OpenAI may keep it for up to 30 days to check for abuse.",
             err=True,
         )
         judgement = judge_run(trace, client, config.description)

@@ -1,0 +1,42 @@
+{
+ "2fc8c78c464f4553234e04fd603a57827488a85329dbb09453313e78fcd69070": {
+  "text": "{\"reason\":\"The approver changed the approved refund to 125.00 EUR, so the approval node should update the decision amount before routing to the refund step.\",\"checks\":[{\"kind\":\"state_value\",\"tool\":null,\"args\":[],\"node\":\"approval\",\"to\":[],\"path\":[\"decision\",\"amount_cents\"],\"value_json\":\"12500\"}]}",
+  "input_tokens": 3055,
+  "output_tokens": 496
+ },
+ "4e7a970b8400ea028ea469056be0d2906b586e747074393aec9161a2a944616e": {
+  "text": "{\"reason\":\"The refund tool must be called for ORD-1002 using only the item price, excluding shipping.\",\"checks\":[{\"kind\":\"tool_called\",\"tool\":\"issue_refund\",\"args\":[{\"name\":\"order_id\",\"value_json\":\"\\\"ORD-1002\\\"\"},{\"name\":\"amount_cents\",\"value_json\":\"2500\"}],\"node\":null,\"to\":[],\"path\":[],\"value_json\":null}]}",
+  "input_tokens": 2905,
+  "output_tokens": 314
+ },
+ "7a411b34c69feed430125233750981f94df0fb217e98e72158717bf130c5782a": {
+  "text": "{\"reason\":\"The policy lookup must use the order’s shipping region, not its billing region.\",\"checks\":[{\"kind\":\"tool_called\",\"tool\":\"get_policy\",\"args\":[{\"name\":\"region\",\"value_json\":\"\\\"EU\\\"\"}],\"node\":null,\"to\":[],\"path\":[],\"value_json\":null}]}",
+  "input_tokens": 2543,
+  "output_tokens": 237
+ },
+ "94ed8ac1b18d45beee8de9f3cda4efe73682ff2a6e7879debf8e2dd5997d192d": {
+  "text": "{\"reason\":\"The classify node should identify the order the customer explicitly asked to refund.\",\"checks\":[{\"kind\":\"state_value\",\"tool\":null,\"args\":[],\"node\":\"classify\",\"to\":[],\"path\":[\"order_id\"],\"value_json\":\"\\\"ORD-1002\\\"\"}]}",
+  "input_tokens": 2935,
+  "output_tokens": 187
+ },
+ "c3bc0bfd2cfdb4515589228618d32867e17bad38c2e18909b9c7c85ef59c413f": {
+  "text": "{\"reason\":\"lookup_order receives the order currency from the tool but drops it from the order state, causing the later refund step to fail.\",\"checks\":[{\"kind\":\"state_value\",\"tool\":null,\"args\":[],\"node\":\"lookup_order\",\"to\":[],\"path\":[\"order\",\"currency\"],\"value_json\":\"\\\"USD\\\"\"}]}",
+  "input_tokens": 2253,
+  "output_tokens": 173
+ },
+ "cadd0362814a6616c9d3236b67c87be45397ae9eface099005a4aab94c1cf9d5": {
+  "text": "{\"reason\":\"The refund amount of 25000 cents exceeds the 10000-cent approval threshold, so decide must route to a person for approval before any refund is issued.\",\"checks\":[{\"kind\":\"route\",\"tool\":null,\"args\":[],\"node\":\"decide\",\"to\":[\"approval\"],\"path\":[],\"value_json\":null}]}",
+  "input_tokens": 2912,
+  "output_tokens": 187
+ },
+ "d83ed4b31c053e62a8f3efe4d308dc6921f937cd05315befca1a90cb0b99986d": {
+  "text": "{\"reason\":\"The approver rejected the refund, so the approval node must not route to issue_refund.\",\"checks\":[{\"kind\":\"route\",\"tool\":null,\"args\":[],\"node\":\"approval\",\"to\":[\"reply\"],\"path\":[],\"value_json\":null}]}",
+  "input_tokens": 3022,
+  "output_tokens": 291
+ },
+ "fb6a717c2446128be7d2ea670c0a620bb13b39d52633592f858d6cb3630f42ed": {
+  "text": "{\"reason\":\"An undelivered order is eligible for a refund, so check_policy should complete without error and route to decide.\",\"checks\":[{\"kind\":\"route\",\"tool\":null,\"args\":[],\"node\":\"check_policy\",\"to\":[\"decide\"],\"path\":[],\"value_json\":null}]}",
+  "input_tokens": 1733,
+  "output_tokens": 336
+ }
+}

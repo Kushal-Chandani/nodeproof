@@ -1,19 +1,19 @@
 {
   "tuned_on": {
-    "model": "gemini-3.5-flash-lite",
+    "model": "gpt-6-luna",
     "cases": 10,
     "repeats": 2,
     "diagnoses": 20,
     "errors": 0,
     "nodeproof": {
-      "top1": 17,
-      "top3": 20,
-      "inconclusive": 3,
-      "wrong": 0
-    },
-    "asking_gemini": {
       "top1": 16,
-      "top3": 18
+      "top3": 20,
+      "inconclusive": 2,
+      "wrong": 2
+    },
+    "asking_directly": {
+      "top1": 20,
+      "top3": 20
     },
     "rows": [
       {
@@ -25,11 +25,11 @@
         ],
         "statuses": {
           "classify": "fixed",
-          "reply": "already_correct"
+          "reply": "not_fixed"
         },
         "top1": true,
         "top3": true,
-        "asking_gemini": [
+        "asking_directly": [
           "classify"
         ],
         "baseline_top1": true,
@@ -45,11 +45,11 @@
         ],
         "statuses": {
           "classify": "fixed",
-          "reply": "already_correct"
+          "reply": "not_fixed"
         },
         "top1": true,
         "top3": true,
-        "asking_gemini": [
+        "asking_directly": [
           "classify"
         ],
         "baseline_top1": true,
@@ -66,14 +66,14 @@
         "statuses": {
           "issue_refund": "fixed",
           "reply": "not_tested",
+          "lookup_order": "not_fixed",
           "classify": "already_correct",
-          "lookup_order": "already_correct",
           "check_policy": "already_correct",
           "decide": "already_correct"
         },
         "top1": true,
         "top3": true,
-        "asking_gemini": [
+        "asking_directly": [
           "issue_refund"
         ],
         "baseline_top1": true,
@@ -90,19 +90,19 @@
         "statuses": {
           "issue_refund": "fixed",
           "reply": "not_tested",
+          "check_policy": "not_fixed",
           "classify": "already_correct",
           "lookup_order": "already_correct",
-          "check_policy": "already_correct",
           "decide": "already_correct"
         },
         "top1": true,
         "top3": true,
-        "asking_gemini": [
+        "asking_directly": [
           "issue_refund"
         ],
         "baseline_top1": true,
         "baseline_top3": true,
-        "model_calls": 13
+        "model_calls": 12
       },
       {
         "case": "c03",
@@ -113,20 +113,19 @@
         ],
         "statuses": {
           "lookup_order": "fixed",
-          "issue_refund": "not_fixed",
+          "issue_refund": "inconclusive",
           "classify": "already_correct",
           "decide": "already_correct",
           "check_policy": "already_correct"
         },
         "top1": true,
         "top3": true,
-        "asking_gemini": [
-          "issue_refund",
+        "asking_directly": [
           "lookup_order"
         ],
-        "baseline_top1": false,
+        "baseline_top1": true,
         "baseline_top3": true,
-        "model_calls": 15
+        "model_calls": 13
       },
       {
         "case": "c03",
@@ -137,20 +136,19 @@
         ],
         "statuses": {
           "lookup_order": "fixed",
-          "issue_refund": "not_fixed",
+          "issue_refund": "inconclusive",
           "classify": "already_correct",
           "decide": "already_correct",
           "check_policy": "already_correct"
         },
         "top1": true,
         "top3": true,
-        "asking_gemini": [
-          "issue_refund",
+        "asking_directly": [
           "lookup_order"
         ],
-        "baseline_top1": false,
+        "baseline_top1": true,
         "baseline_top3": true,
-        "model_calls": 16
+        "model_calls": 13
       },
       {
         "case": "c04",
@@ -162,16 +160,15 @@
         "statuses": {
           "decide": "fixed",
           "reply": "not_tested",
+          "check_policy": "not_fixed",
           "classify": "already_correct",
           "lookup_order": "already_correct",
-          "check_policy": "already_correct",
           "issue_refund": "already_correct"
         },
         "top1": true,
         "top3": true,
-        "asking_gemini": [
-          "decide",
-          "check_policy"
+        "asking_directly": [
+          "decide"
         ],
         "baseline_top1": true,
         "baseline_top3": true,
@@ -187,70 +184,70 @@
         "statuses": {
           "decide": "fixed",
           "reply": "not_tested",
+          "check_policy": "not_fixed",
+          "issue_refund": "not_fixed",
           "classify": "already_correct",
-          "lookup_order": "already_correct",
-          "check_policy": "already_correct",
-          "issue_refund": "already_correct"
+          "lookup_order": "already_correct"
         },
         "top1": true,
         "top3": true,
-        "asking_gemini": [
-          "decide",
-          "check_policy"
+        "asking_directly": [
+          "decide"
         ],
         "baseline_top1": true,
         "baseline_top3": true,
-        "model_calls": 7
+        "model_calls": 6
       },
       {
         "case": "c05",
         "repeat": 0,
         "right_answer": "approval",
         "nodeproof": [
-          "approval"
+          "decide"
         ],
         "statuses": {
+          "decide": "fixed",
           "approval": "fixed",
+          "issue_refund": "fixed",
           "check_policy": "not_tested",
           "reply": "not_tested",
-          "decide": "already_correct",
-          "issue_refund": "already_correct",
           "classify": "already_correct",
           "lookup_order": "already_correct"
         },
-        "top1": true,
+        "top1": false,
         "top3": true,
-        "asking_gemini": [
-          "decide"
+        "asking_directly": [
+          "approval"
         ],
-        "baseline_top1": false,
-        "baseline_top3": false,
-        "model_calls": 12
+        "baseline_top1": true,
+        "baseline_top3": true,
+        "model_calls": 24
       },
       {
         "case": "c05",
         "repeat": 1,
         "right_answer": "approval",
         "nodeproof": [
-          "approval"
-        ],
-        "statuses": {
-          "approval": "fixed",
-          "check_policy": "not_tested",
-          "reply": "not_tested",
-          "issue_refund": "not_fixed",
-          "decide": "already_correct",
-          "classify": "already_correct",
-          "lookup_order": "already_correct"
-        },
-        "top1": true,
-        "top3": true,
-        "asking_gemini": [
           "decide"
         ],
-        "baseline_top1": false,
-        "baseline_top3": false,
-        "model_calls": 12
+        "statuses": {
+          "decide": "fixed",
+          "approval": "fixed",
+          "issue_refund": "fixed",
+          "check_policy": "not_tested",
+          "reply": "not_tested",
+          "lookup_order": "not_fixed",
+          "classify": "already_correct"
+        },
+        "top1": false,
+        "top3": true,
+        "asking_directly": [
+          "approval",
+          "decide"
+        ],
+        "baseline_top1": true,
+        "baseline_top3": true,
+        "model_calls": 24
       },
       {
         "case": "c06",
@@ -268,7 +265,7 @@
         },
         "top1": true,
         "top3": true,
-        "asking_gemini": [
+        "asking_directly": [
           "check_policy"
         ],
         "baseline_top1": true,
@@ -291,7 +288,7 @@
         },
         "top1": true,
         "top3": true,
-        "asking_gemini": [
+        "asking_directly": [
           "check_policy"
         ],
         "baseline_top1": true,
@@ -310,7 +307,7 @@
         },
         "top1": false,
         "top3": true,
-        "asking_gemini": [
+        "asking_directly": [
           "check_policy"
         ],
         "baseline_top1": true,
@@ -323,41 +320,43 @@
         "right_answer": "check_policy",
         "nodeproof": [],
         "statuses": {
-          "check_policy": "inconclusive",
-          "classify": "already_correct",
-          "lookup_order": "already_correct"
+          "check_policy": "not_fixed",
+          "lookup_order": "not_fixed",
+          "classify": "already_correct"
         },
         "top1": false,
         "top3": true,
-        "asking_gemini": [
+        "asking_directly": [
           "check_policy"
         ],
         "baseline_top1": true,
         "baseline_top3": true,
-        "model_calls": 5
+        "model_calls": 6
       },
       {
         "case": "c08",
         "repeat": 0,
         "right_answer": "approval",
-        "nodeproof": [],
+        "nodeproof": [
+          "approval"
+        ],
         "statuses": {
+          "approval": "fixed",
           "check_policy": "not_tested",
           "decide": "not_tested",
-          "approval": "not_fixed",
-          "issue_refund": "already_correct",
+          "issue_refund": "not_fixed",
           "reply": "already_correct",
           "classify": "already_correct",
           "lookup_order": "already_correct"
         },
-        "top1": false,
+        "top1": true,
         "top3": true,
-        "asking_gemini": [
+        "asking_directly": [
           "approval"
         ],
         "baseline_top1": true,
         "baseline_top3": true,
-        "model_calls": 9
+        "model_calls": 16
       },
       {
         "case": "c08",
@@ -368,21 +367,21 @@
         ],
         "statuses": {
           "approval": "fixed",
-          "issue_refund": "fixed",
+          "issue_refund": "inconclusive",
           "check_policy": "not_tested",
           "decide": "not_tested",
-          "reply": "not_fixed",
+          "reply": "already_correct",
           "classify": "already_correct",
           "lookup_order": "already_correct"
         },
         "top1": true,
         "top3": true,
-        "asking_gemini": [
+        "asking_directly": [
           "approval"
         ],
         "baseline_top1": true,
         "baseline_top3": true,
-        "model_calls": 19
+        "model_calls": 13
       },
       {
         "case": "c09",
@@ -394,19 +393,19 @@
         "statuses": {
           "classify": "fixed",
           "lookup_order": "fixed",
-          "decide": "inconclusive",
           "reply": "not_tested",
-          "issue_refund": "not_fixed",
+          "decide": "not_fixed",
+          "issue_refund": "already_correct",
           "check_policy": "already_correct"
         },
         "top1": true,
         "top3": true,
-        "asking_gemini": [
+        "asking_directly": [
           "classify"
         ],
         "baseline_top1": true,
         "baseline_top3": true,
-        "model_calls": 35
+        "model_calls": 33
       },
       {
         "case": "c09",
@@ -418,19 +417,19 @@
         "statuses": {
           "classify": "fixed",
           "lookup_order": "fixed",
-          "decide": "inconclusive",
           "reply": "not_tested",
-          "issue_refund": "not_fixed",
-          "check_policy": "not_fixed"
+          "decide": "already_correct",
+          "issue_refund": "already_correct",
+          "check_policy": "already_correct"
         },
         "top1": true,
         "top3": true,
-        "asking_gemini": [
+        "asking_directly": [
           "classify"
         ],
         "baseline_top1": true,
         "baseline_top3": true,
-        "model_calls": 34
+        "model_calls": 30
       },
       {
         "case": "c10",
@@ -443,13 +442,13 @@
           "decide": "fixed",
           "issue_refund": "fixed",
           "reply": "not_tested",
+          "lookup_order": "not_fixed",
           "classify": "already_correct",
-          "lookup_order": "already_correct",
           "check_policy": "already_correct"
         },
         "top1": true,
         "top3": true,
-        "asking_gemini": [
+        "asking_directly": [
           "decide"
         ],
         "baseline_top1": true,
@@ -467,15 +466,14 @@
           "decide": "fixed",
           "issue_refund": "fixed",
           "reply": "not_tested",
+          "lookup_order": "not_fixed",
           "classify": "already_correct",
-          "lookup_order": "already_correct",
           "check_policy": "already_correct"
         },
         "top1": true,
         "top3": true,
-        "asking_gemini": [
-          "decide",
-          "issue_refund"
+        "asking_directly": [
+          "decide"
         ],
         "baseline_top1": true,
         "baseline_top3": true,
@@ -484,20 +482,20 @@
     ]
   },
   "held_out": {
-    "model": "gemini-3.5-flash-lite",
+    "model": "gpt-6-luna",
     "cases": 8,
     "repeats": 2,
     "diagnoses": 16,
     "errors": 0,
     "nodeproof": {
-      "top1": 12,
-      "top3": 15,
-      "inconclusive": 4,
+      "top1": 14,
+      "top3": 16,
+      "inconclusive": 2,
       "wrong": 0
     },
-    "asking_gemini": {
-      "top1": 11,
-      "top3": 12
+    "asking_directly": {
+      "top1": 15,
+      "top3": 15
     },
     "rows": [
       {
@@ -510,17 +508,17 @@
         "statuses": {
           "lookup_order": "fixed",
           "classify": "already_correct",
-          "check_policy": "already_correct",
           "decide": "already_correct",
-          "reply": "already_correct"
+          "reply": "already_correct",
+          "check_policy": "already_correct"
         },
         "top1": true,
         "top3": true,
-        "asking_gemini": [
-          "check_policy"
+        "asking_directly": [
+          "lookup_order"
         ],
-        "baseline_top1": false,
-        "baseline_top3": false,
+        "baseline_top1": true,
+        "baseline_top3": true,
         "model_calls": 18
       },
       {
@@ -533,17 +531,17 @@
         "statuses": {
           "lookup_order": "fixed",
           "classify": "already_correct",
-          "check_policy": "already_correct",
           "decide": "already_correct",
-          "reply": "already_correct"
+          "reply": "already_correct",
+          "check_policy": "already_correct"
         },
         "top1": true,
         "top3": true,
-        "asking_gemini": [
-          "check_policy"
+        "asking_directly": [
+          "lookup_order"
         ],
-        "baseline_top1": false,
-        "baseline_top3": false,
+        "baseline_top1": true,
+        "baseline_top3": true,
         "model_calls": 18
       },
       {
@@ -555,16 +553,15 @@
         ],
         "statuses": {
           "check_policy": "fixed",
-          "decide": "already_correct",
           "classify": "already_correct",
           "lookup_order": "already_correct",
+          "decide": "already_correct",
           "reply": "already_correct"
         },
         "top1": true,
         "top3": true,
-        "asking_gemini": [
-          "check_policy",
-          "decide"
+        "asking_directly": [
+          "check_policy"
         ],
         "baseline_top1": true,
         "baseline_top3": true,
@@ -574,27 +571,52 @@
         "case": "h02",
         "repeat": 1,
         "right_answer": "check_policy",
-        "nodeproof": [],
+        "nodeproof": [
+          "check_policy"
+        ],
         "statuses": {
-          "decide": "already_correct",
+          "check_policy": "fixed",
           "classify": "already_correct",
           "lookup_order": "already_correct",
-          "check_policy": "already_correct",
+          "decide": "already_correct",
           "reply": "already_correct"
         },
-        "top1": false,
-        "top3": false,
-        "asking_gemini": [
-          "check_policy",
-          "decide"
+        "top1": true,
+        "top3": true,
+        "asking_directly": [
+          "check_policy"
         ],
         "baseline_top1": true,
         "baseline_top3": true,
-        "model_calls": 6
+        "model_calls": 18
       },
       {
         "case": "h03",
         "repeat": 0,
+        "right_answer": "decide",
+        "nodeproof": [
+          "decide"
+        ],
+        "statuses": {
+          "decide": "fixed",
+          "issue_refund": "fixed",
+          "check_policy": "not_tested",
+          "reply": "not_fixed",
+          "lookup_order": "not_fixed",
+          "classify": "already_correct"
+        },
+        "top1": true,
+        "top3": true,
+        "asking_directly": [
+          "decide"
+        ],
+        "baseline_top1": true,
+        "baseline_top3": true,
+        "model_calls": 18
+      },
+      {
+        "case": "h03",
+        "repeat": 1,
         "right_answer": "decide",
         "nodeproof": [
           "decide"
@@ -609,8 +631,32 @@
         },
         "top1": true,
         "top3": true,
-        "asking_gemini": [
-          "decide",
+        "asking_directly": [
+          "decide"
+        ],
+        "baseline_top1": true,
+        "baseline_top3": true,
+        "model_calls": 12
+      },
+      {
+        "case": "h04",
+        "repeat": 0,
+        "right_answer": "issue_refund",
+        "nodeproof": [
+          "issue_refund"
+        ],
+        "statuses": {
+          "issue_refund": "fixed",
+          "approval": "not_tested",
+          "reply": "not_tested",
+          "lookup_order": "not_fixed",
+          "decide": "already_correct",
+          "classify": "already_correct",
+          "check_policy": "already_correct"
+        },
+        "top1": true,
+        "top3": true,
+        "asking_directly": [
           "issue_refund"
         ],
         "baseline_top1": true,
@@ -618,189 +664,139 @@
         "model_calls": 12
       },
       {
-        "case": "h03",
+        "case": "h04",
         "repeat": 1,
-        "right_answer": "decide",
+        "right_answer": "issue_refund",
+        "nodeproof": [
+          "issue_refund"
+        ],
+        "statuses": {
+          "issue_refund": "fixed",
+          "approval": "not_tested",
+          "reply": "not_tested",
+          "lookup_order": "not_fixed",
+          "decide": "already_correct",
+          "classify": "already_correct",
+          "check_policy": "already_correct"
+        },
+        "top1": true,
+        "top3": true,
+        "asking_directly": [
+          "issue_refund"
+        ],
+        "baseline_top1": true,
+        "baseline_top3": true,
+        "model_calls": 12
+      },
+      {
+        "case": "h05",
+        "repeat": 0,
+        "right_answer": "reply",
         "nodeproof": [],
         "statuses": {
-          "check_policy": "not_tested",
+          "decide": "not_tested",
           "reply": "not_fixed",
-          "decide": "already_correct",
           "issue_refund": "already_correct",
+          "classify": "already_correct",
+          "lookup_order": "already_correct",
+          "check_policy": "already_correct"
+        },
+        "top1": false,
+        "top3": true,
+        "asking_directly": [
+          "issue_refund"
+        ],
+        "baseline_top1": false,
+        "baseline_top3": false,
+        "model_calls": 6
+      },
+      {
+        "case": "h05",
+        "repeat": 1,
+        "right_answer": "reply",
+        "nodeproof": [],
+        "statuses": {
+          "issue_refund": "not_tested",
+          "reply": "not_fixed",
+          "classify": "already_correct",
+          "lookup_order": "already_correct",
+          "check_policy": "already_correct",
+          "decide": "already_correct"
+        },
+        "top1": false,
+        "top3": true,
+        "asking_directly": [
+          "reply"
+        ],
+        "baseline_top1": true,
+        "baseline_top3": true,
+        "model_calls": 6
+      },
+      {
+        "case": "h06",
+        "repeat": 0,
+        "right_answer": "lookup_order",
+        "nodeproof": [
+          "lookup_order"
+        ],
+        "statuses": {
+          "lookup_order": "fixed",
+          "classify": "already_correct",
+          "reply": "already_correct"
+        },
+        "top1": true,
+        "top3": true,
+        "asking_directly": [
+          "lookup_order"
+        ],
+        "baseline_top1": true,
+        "baseline_top3": true,
+        "model_calls": 13
+      },
+      {
+        "case": "h06",
+        "repeat": 1,
+        "right_answer": "lookup_order",
+        "nodeproof": [
+          "lookup_order"
+        ],
+        "statuses": {
+          "lookup_order": "fixed",
+          "classify": "already_correct",
+          "reply": "already_correct"
+        },
+        "top1": true,
+        "top3": true,
+        "asking_directly": [
+          "lookup_order"
+        ],
+        "baseline_top1": true,
+        "baseline_top3": true,
+        "model_calls": 13
+      },
+      {
+        "case": "h07",
+        "repeat": 0,
+        "right_answer": "approval",
+        "nodeproof": [
+          "approval"
+        ],
+        "statuses": {
+          "approval": "fixed",
+          "check_policy": "not_tested",
+          "decide": "not_tested",
+          "issue_refund": "already_correct",
+          "reply": "already_correct",
           "classify": "already_correct",
           "lookup_order": "already_correct"
         },
-        "top1": false,
-        "top3": true,
-        "asking_gemini": [
-          "decide",
-          "issue_refund"
-        ],
-        "baseline_top1": true,
-        "baseline_top3": true,
-        "model_calls": 6
-      },
-      {
-        "case": "h04",
-        "repeat": 0,
-        "right_answer": "issue_refund",
-        "nodeproof": [
-          "issue_refund"
-        ],
-        "statuses": {
-          "issue_refund": "fixed",
-          "approval": "not_tested",
-          "reply": "not_tested",
-          "decide": "already_correct",
-          "classify": "already_correct",
-          "lookup_order": "already_correct",
-          "check_policy": "already_correct"
-        },
         "top1": true,
         "top3": true,
-        "asking_gemini": [
-          "decide",
-          "issue_refund"
-        ],
-        "baseline_top1": false,
-        "baseline_top3": true,
-        "model_calls": 13
-      },
-      {
-        "case": "h04",
-        "repeat": 1,
-        "right_answer": "issue_refund",
-        "nodeproof": [
-          "issue_refund"
-        ],
-        "statuses": {
-          "issue_refund": "fixed",
-          "approval": "not_tested",
-          "reply": "not_tested",
-          "decide": "already_correct",
-          "classify": "already_correct",
-          "lookup_order": "already_correct",
-          "check_policy": "already_correct"
-        },
-        "top1": true,
-        "top3": true,
-        "asking_gemini": [
-          "issue_refund",
-          "decide"
-        ],
-        "baseline_top1": true,
-        "baseline_top3": true,
-        "model_calls": 12
-      },
-      {
-        "case": "h05",
-        "repeat": 0,
-        "right_answer": "reply",
-        "nodeproof": [],
-        "statuses": {
-          "issue_refund": "not_tested",
-          "reply": "not_fixed",
-          "classify": "already_correct",
-          "lookup_order": "already_correct",
-          "check_policy": "already_correct",
-          "decide": "already_correct"
-        },
-        "top1": false,
-        "top3": true,
-        "asking_gemini": [
-          "reply"
-        ],
-        "baseline_top1": true,
-        "baseline_top3": true,
-        "model_calls": 7
-      },
-      {
-        "case": "h05",
-        "repeat": 1,
-        "right_answer": "reply",
-        "nodeproof": [],
-        "statuses": {
-          "issue_refund": "not_tested",
-          "reply": "not_fixed",
-          "classify": "already_correct",
-          "lookup_order": "already_correct",
-          "check_policy": "already_correct",
-          "decide": "already_correct"
-        },
-        "top1": false,
-        "top3": true,
-        "asking_gemini": [
-          "reply"
-        ],
-        "baseline_top1": true,
-        "baseline_top3": true,
-        "model_calls": 6
-      },
-      {
-        "case": "h06",
-        "repeat": 0,
-        "right_answer": "lookup_order",
-        "nodeproof": [
-          "lookup_order"
-        ],
-        "statuses": {
-          "lookup_order": "fixed",
-          "classify": "already_correct",
-          "reply": "already_correct"
-        },
-        "top1": true,
-        "top3": true,
-        "asking_gemini": [
-          "lookup_order"
-        ],
-        "baseline_top1": true,
-        "baseline_top3": true,
-        "model_calls": 13
-      },
-      {
-        "case": "h06",
-        "repeat": 1,
-        "right_answer": "lookup_order",
-        "nodeproof": [
-          "lookup_order"
-        ],
-        "statuses": {
-          "lookup_order": "fixed",
-          "classify": "already_correct",
-          "reply": "already_correct"
-        },
-        "top1": true,
-        "top3": true,
-        "asking_gemini": [
-          "lookup_order"
-        ],
-        "baseline_top1": true,
-        "baseline_top3": true,
-        "model_calls": 13
-      },
-      {
-        "case": "h07",
-        "repeat": 0,
-        "right_answer": "approval",
-        "nodeproof": [
+        "asking_directly": [
           "approval"
         ],
-        "statuses": {
-          "approval": "fixed",
-          "lookup_order": "not_tested",
-          "check_policy": "not_tested",
-          "decide": "already_correct",
-          "issue_refund": "already_correct",
-          "reply": "already_correct",
-          "classify": "already_correct"
-        },
-        "top1": true,
-        "top3": true,
-        "asking_gemini": [
-          "decide"
-        ],
-        "baseline_top1": false,
-        "baseline_top3": false,
+        "baseline_top1": true,
+        "baseline_top3": true,
         "model_calls": 12
       },
       {
@@ -812,20 +808,20 @@
         ],
         "statuses": {
           "approval": "fixed",
-          "lookup_order": "not_tested",
           "check_policy": "not_tested",
-          "decide": "already_correct",
+          "decide": "not_tested",
+          "lookup_order": "not_fixed",
           "issue_refund": "already_correct",
           "reply": "already_correct",
           "classify": "already_correct"
         },
         "top1": true,
         "top3": true,
-        "asking_gemini": [
-          "decide"
+        "asking_directly": [
+          "approval"
         ],
-        "baseline_top1": false,
-        "baseline_top3": false,
+        "baseline_top1": true,
+        "baseline_top3": true,
         "model_calls": 12
       },
       {
@@ -837,12 +833,12 @@
         ],
         "statuses": {
           "lookup_order": "fixed",
-          "reply": "not_fixed",
+          "reply": "already_correct",
           "classify": "already_correct"
         },
         "top1": true,
         "top3": true,
-        "asking_gemini": [
+        "asking_directly": [
           "lookup_order"
         ],
         "baseline_top1": true,
@@ -858,12 +854,12 @@
         ],
         "statuses": {
           "lookup_order": "fixed",
-          "reply": "not_fixed",
+          "reply": "already_correct",
           "classify": "already_correct"
         },
         "top1": true,
         "top3": true,
-        "asking_gemini": [
+        "asking_directly": [
           "lookup_order"
         ],
         "baseline_top1": true,

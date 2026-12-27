@@ -1,7 +1,7 @@
 """Measures how often the judge is wrong on demo runs whose true outcome is known.
 
 uv run python -m evals.judge_eval           # recompute from saved replies, offline
-uv run python -m evals.judge_eval --live    # ask Gemini for replies that are not saved yet
+uv run python -m evals.judge_eval --live    # ask OpenAI for replies that are not saved yet
 """
 
 from __future__ import annotations
@@ -20,12 +20,12 @@ from typing import Any
 from evals.recorded import RecordedClient
 from nodeproof.capture.recorder import capture_run
 from nodeproof.capture.store import RunStore
-from nodeproof.config import gemini_api_key
+from nodeproof.config import openai_api_key
 from nodeproof.demo.cases import case_ids, load_build_graph, load_case, policy, write_agent
 from nodeproof.demo.runner import run_case
 from nodeproof.demo.scripted_model import ScriptedModel
 from nodeproof.llm.base import CallBudget, ModelError
-from nodeproof.llm.gemini import GeminiClient
+from nodeproof.llm.openai import OpenAIClient
 from nodeproof.models import RunTrace
 from nodeproof.signals.judge import judge_run
 
@@ -33,7 +33,7 @@ ROOT = Path(__file__).parents[1]
 RECORDINGS = ROOT / "evals" / "recordings"
 RESULTS = ROOT / "evals" / "results"
 REPEATS = 2
-MEASURED_MODEL = "gemini-3.5-flash-lite"
+MEASURED_MODEL = "gpt-6-luna"
 
 # Correct runs in which nothing is refunded, or something unusual but right happens.
 EXTRA_GOOD: dict[str, tuple[str, str, list[Any]]] = {
@@ -187,7 +187,7 @@ def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     model = args.model
     budget = CallBudget(args.max_calls)
-    live = GeminiClient(gemini_api_key(ROOT), model, budget=budget) if args.live else None
+    live = OpenAIClient(openai_api_key(ROOT), model, budget=budget) if args.live else None
     client = RecordedClient(RECORDINGS / f"judge-{model}.json", model, live)
     with tempfile.TemporaryDirectory() as folder:
         samples = build_samples(Path(folder))

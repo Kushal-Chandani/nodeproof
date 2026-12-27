@@ -1,7 +1,7 @@
-"""Measures how often nodeproof names the right node, against simply asking Gemini.
+"""Measures how often nodeproof names the right node, against simply asking the model.
 
 uv run python -m evals.diagnose_eval           # recompute from saved replies, offline
-uv run python -m evals.diagnose_eval --live    # ask Gemini for replies that are not saved yet
+uv run python -m evals.diagnose_eval --live    # ask OpenAI for replies that are not saved yet
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from evals.generate_eval import MODEL, RECORDINGS, RESULTS, ROOT
 from evals.recorded import RecordedClient
 from nodeproof.capture.recorder import capture_run
 from nodeproof.capture.store import RunStore
-from nodeproof.config import gemini_api_key
+from nodeproof.config import openai_api_key
 from nodeproof.demo.cases import (
     Case,
     case_ids,
@@ -37,7 +37,7 @@ from nodeproof.diagnose.fork import Lab
 from nodeproof.diagnose.verdict import Diagnosis, diagnose
 from nodeproof.errors import NodeproofError
 from nodeproof.llm.base import CallBudget, ModelClient, ModelReply
-from nodeproof.llm.gemini import GeminiClient
+from nodeproof.llm.openai import OpenAIClient
 
 REPEATS = 2
 FILE = f"diagnose-{MODEL}.json"
@@ -114,7 +114,7 @@ class Job:
 
 
 def run_job(job: Job, live: bool, part: Path) -> tuple[Job, Diagnosis | str, RecordedClient]:
-    model = GeminiClient(gemini_api_key(ROOT), MODEL, budget=CallBudget(40)) if live else None
+    model = OpenAIClient(openai_api_key(ROOT), MODEL, budget=CallBudget(40)) if live else None
     client = RecordedClient(part, MODEL, model)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         try:
@@ -179,7 +179,7 @@ def score(done: list[tuple[Job, Diagnosis | str]]) -> dict[str, Any]:
                 "statuses": {s.node: s.status for s in result.suspects},
                 "top1": result.nodes == [right],
                 "top3": right in ranking[:3],
-                "asking_gemini": result.model_ranking,
+                "asking_directly": result.model_ranking,
                 "baseline_top1": result.model_ranking[:1] == [right],
                 "baseline_top3": right in result.model_ranking[:3],
                 "model_calls": result.model_calls,
@@ -202,24 +202,24 @@ def score(done: list[tuple[Job, Diagnosis | str]]) -> dict[str, Any]:
             "inconclusive": sum(not r["nodeproof"] for r in good),
             "wrong": sum(bool(r["nodeproof"]) and not r["top1"] for r in good),
         },
-        "asking_gemini": {"top1": count("baseline_top1"), "top3": count("baseline_top3")},
+        "asking_directly": {"top1": count("baseline_top1"), "top3": count("baseline_top3")},
         "rows": rows,
     }
 
 
 def print_report(result: dict[str, Any]) -> None:
-    n, ours, baseline = result["diagnoses"], result["nodeproof"], result["asking_gemini"]
+    n, ours, baseline = result["diagnoses"], result["nodeproof"], result["asking_directly"]
     print(f"{result['model']}: {result['cases']} cases, {result['repeats']} times each")
     print(f"  nodeproof      top-1 {ours['top1']}/{n}   top-3 {ours['top3']}/{n}")
     print(f"                 wrong {ours['wrong']}, inconclusive {ours['inconclusive']}")
-    print(f"  asking Gemini  top-1 {baseline['top1']}/{n}   top-3 {baseline['top3']}/{n}")
+    print(f"  asking directly top-1 {baseline['top1']}/{n}   top-3 {baseline['top3']}/{n}")
     for row in result["rows"]:
         if "error" in row:
             print(f"  ERROR {row['case']} #{row['repeat']}: {row['error']}")
         elif not (row["top1"] and row["baseline_top1"]):
             print(
                 f"  {row['case']} #{row['repeat']}: right {row['right_answer']}, nodeproof "
-                f"{row['nodeproof'] or 'inconclusive'}, Gemini {row['asking_gemini'][:3]}"
+                f"{row['nodeproof'] or 'inconclusive'}, asked directly {row['asking_directly'][:3]}"
             )
             print(f"         {row['statuses']}")
 

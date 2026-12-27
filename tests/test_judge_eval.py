@@ -1,4 +1,4 @@
-"""The published judge numbers must follow from Gemini's saved replies, recomputed offline."""
+"""The published judge numbers must follow from the model's saved replies, recomputed offline."""
 
 from __future__ import annotations
 

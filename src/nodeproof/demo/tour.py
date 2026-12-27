@@ -47,8 +47,8 @@ def expected_checks(outcome: Outcome) -> Expectation:
 
 
 def tour(client: ModelClient | None = None) -> Diagnosis:
-    typer.echo("A refund agent with a planted bug. Its tools and its model are fakes, and Gemini's")
-    typer.echo("answers were recorded earlier, so this runs offline.")
+    typer.echo("A refund agent with a planted bug. Its tools and its model are fakes, and the")
+    typer.echo("diagnosing model's answers were recorded earlier, so this runs offline.")
     with tempfile.TemporaryDirectory(prefix="nodeproof-demo-", ignore_cleanup_errors=True) as name:
         return _tour(Path(name), client)
 
@@ -94,7 +94,9 @@ def _tour(folder: Path, client: ModelClient | None) -> Diagnosis:
         lab, client or RecordedModel(budget), description=policy(), progress=show.suspect
     )
     store.write_note(trace.run_id, DIAGNOSIS, result)
-    typer.echo(f"  Asked directly, without experiments, Gemini blamed: {result.model_ranking[0]}")
+    typer.echo(
+        f"  Asked directly, with no experiments, the model blamed: {result.model_ranking[0]}"
+    )
     typer.echo(f"  Node at fault, by experiment: {' or '.join(result.nodes) or 'inconclusive'}")
     if len(result.nodes) != 1:
         raise NodeproofError("The demo did not find the node at fault")

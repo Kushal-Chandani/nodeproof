@@ -1,5 +1,5 @@
 {
-  "model": "gemini-3.5-flash-lite",
+  "model": "gpt-6-luna",
   "by_hand": [
     {
       "case": "c01",
@@ -206,7 +206,7 @@
       "case": "c02",
       "checked_with": "suggested",
       "checks": [
-        "tool issue_refund is called with amount_cents=2500"
+        "tool issue_refund is called with order_id=\"ORD-1002\", amount_cents=2500"
       ],
       "verified": true,
       "problem": null,
@@ -217,8 +217,7 @@
       "case": "c03",
       "checked_with": "suggested",
       "checks": [
-        "state order.currency is \"USD\"",
-        "node lookup_order routes to check_policy"
+        "state order.currency is \"USD\""
       ],
       "verified": true,
       "problem": null,
@@ -243,7 +242,7 @@
         "state decision.amount_cents is 12500"
       ],
       "verified": false,
-      "problem": "The test does not pass once fixed: assert 25000 == 12500\n +  where 25000 = state_value('decision', 'amount_cents')\n +    where state_value = <nodeproof.testing.NodeResult object at 0x000001FEA64E9550>.state_value",
+      "problem": "The test does not pass once fixed: assert 25000 == 12500\n +  where 25000 = state_value('decision', 'amount_cents')\n +    where state_value = <nodeproof.testing.NodeResult object at 0x0000018BE1A89940>.state_value",
       "live_before": null,
       "live_after": null
     },
@@ -262,11 +261,10 @@
       "case": "c07",
       "checked_with": "suggested",
       "checks": [
-        "no exception is raised",
         "node check_policy routes to decide"
       ],
       "verified": false,
-      "problem": "The test does not pass once fixed: assert None == ['decide']\n +  where None = <nodeproof.testing.NodeResult object at 0x0000026F70E7C440>.route",
+      "problem": "The test does not pass once fixed: assert None == ['decide']\n +  where None = <nodeproof.testing.NodeResult object at 0x000001FD22C29940>.route",
       "live_before": null,
       "live_after": null
     },
@@ -274,10 +272,10 @@
       "case": "c08",
       "checked_with": "suggested",
       "checks": [
-        "node approval routes to __end__"
+        "node approval routes to reply"
       ],
-      "verified": false,
-      "problem": "The test does not pass once fixed: assert ['reply'] == ['__end__']\n  \n  At index 0 diff: 'reply' != '__end__'\n  Use -v to get more diff",
+      "verified": true,
+      "problem": null,
       "live_before": null,
       "live_after": null
     },

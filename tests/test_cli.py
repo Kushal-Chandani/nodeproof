@@ -26,7 +26,7 @@ def test_fixed_demo_passes() -> None:
 def test_the_demo_runs_the_whole_pipeline_offline() -> None:
     result = runner.invoke(app, ["demo"])
     assert result.exit_code == 0, result.output
-    assert "Gemini blamed: issue_refund" in result.output
+    assert "the model blamed: lookup_order" in result.output
     assert "Node at fault, by experiment: lookup_order" in result.output
     assert "\nVerified\n" in result.output
     assert "Evidence: fixed code" in result.output

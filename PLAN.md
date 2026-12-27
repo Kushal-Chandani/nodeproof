@@ -128,6 +128,8 @@ After each phase: run tests, ruff and mypy; show real output; commit locally; st
 
 **Phase 5 result:** right node named in 17 of 20 diagnoses of the demo bugs and 12 of 16 of the held-out bugs, never a wrong one. Asking Gemini directly: 16 of 20 and 11 of 16. The README lists every miss.
 
+**Model change (December 2026):** nodeproof now uses OpenAI (`gpt-6-luna`, Responses API) instead of Gemini, with the same prompts. Everything above and below about Gemini describes the original plan. All results were measured again: right node named in 16 of 20 and 14 of 16 diagnoses, a wrong one in 2 of 20 and 0 of 16. Asking the model directly: 20 of 20 and 15 of 16. The README explains the misses.
+
 **6. Pull request.** Dry run by default; real PR only after confirmation. File allowlist: test, fixture, evidence. `gh` and `git` run with argument lists, never a shell, and the body goes through a file. Trace text is escaped, length-limited, and has mentions and links disabled. Tested with malicious traces against fake `gh`.
 
 **7. Release.** README, `nodeproof demo`, CONTRIBUTING, CI, built wheel installed in a clean environment. Not published.

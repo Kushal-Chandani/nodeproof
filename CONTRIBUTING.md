@@ -80,7 +80,7 @@ CI runs the same checks on Linux with Python 3.11 to 3.13, and on Windows.
 | `src/nodeproof/generate/` | Checks, writing the test, and verifying it |
 | `src/nodeproof/pr/` | Evidence, pull request text, the secret scan, and git |
 | `src/nodeproof/testing.py` | What generated tests import |
-| `src/nodeproof/llm/` | The model interface and the Gemini client |
+| `src/nodeproof/llm/` | The model interface and the OpenAI client |
 | `src/nodeproof/demo/` | The refund agent and its planted bugs |
 | `evals/` | The answer key and accuracy measurements, not part of the package |
 | `tests/` | Offline tests |
@@ -110,17 +110,17 @@ nodeproof is only useful if its claims hold up. Tests enforce many of these rule
    `tests/test_judge_eval.py`, and add a check to `evals/generate_eval.py`.
 4. Measure again, as described below.
 
-## Tests that use Gemini
+## Tests that use OpenAI
 
-Default tests never call Gemini. Accuracy is computed from replies saved in
+Default tests never call OpenAI. Accuracy is computed from replies saved in
 `evals/recordings/`. If you change a prompt, the trace format it sees, or the demo agent,
 those replies may no longer apply, and the test tells you so. To collect new ones, set
-`GEMINI_API_KEY` and run:
+`OPENAI_API_KEY` and run:
 
 ```bash
 uv run python -m evals.judge_eval --live       # 104 requests
 uv run python -m evals.generate_eval --live    # about 50 requests
-uv run python -m evals.diagnose_eval --live    # about 250 requests
+uv run python -m evals.diagnose_eval --live    # about 200 requests
 uv run python -m evals.demo_replies            # copies the replies that `nodeproof demo` uses
 ```
 

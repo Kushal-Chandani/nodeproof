@@ -42,21 +42,23 @@ uv run nodeproof demo
 ```
 
 The demo takes a refund agent with a planted bug through the whole pipeline. The agent crashes in
-`issue_refund`, and Gemini, asked directly, blames that node. The experiments show otherwise:
+`issue_refund`, but the experiments show that an earlier node caused it:
 
 ```text
 === 2. diagnose: correct one node at a time, and see what fixes the run
   ...
   lookup_order: fixed
       came out right: 3 of 3 with the correction, 0 of 3 without
-  issue_refund: not fixed
+  issue_refund: inconclusive
   ...
-  Asked directly, without experiments, Gemini blamed: issue_refund
+  Asked directly, with no experiments, the model blamed: lookup_order
   Node at fault, by experiment: lookup_order
 ```
 
-It then prints the test, the result of checking it, and the pull request it would propose. The
-demo's tools and agent model are fakes, and Gemini's replies were recorded earlier.
+Here the model also names the right node without experiments. That is not always so, as the
+[results](#results) show. The demo then prints the test, the result of checking it, and the pull
+request it would propose. Its tools and agent model are fakes, and the replies of the model that
+diagnoses it, `gpt-6-luna`, were recorded earlier.
 
 There are ten planted bugs in total. `uv run nodeproof demo --all` runs every faulty agent, and
 `uv run nodeproof demo c05` shows one of them. Both exit with code 1, because the agent's outcome
@@ -152,7 +154,7 @@ but do the wrong thing.
 uv run nodeproof mark 20261225-101500-3fa9c1 --note "It should have advised taking a coat"
 ```
 
-You can also ask Gemini for an opinion with `nodeproof judge RUN_ID`. Its verdict stays a
+You can also ask the model for an opinion with `nodeproof judge RUN_ID`. Its verdict stays a
 suggestion until you confirm it with `mark`.
 
 **6. Find the node at fault.** Say what the whole run should have done. Save this as
@@ -169,8 +171,8 @@ corrected run can word things differently and still be right.
 uv run nodeproof diagnose 20261225-101500-3fa9c1 --expect expect.json
 ```
 
-This needs a [Gemini API key](#configuration). Without `--expect`, Gemini suggests the checks and
-you confirm them. A corrected run can need answers that were never recorded. nodeproof then stops
+This needs an [OpenAI API key](#configuration). Without `--expect`, the model suggests the checks
+and you confirm them. A corrected run can need answers that were never recorded. nodeproof then stops
 and tells you what to allow: `--allow-tool NAME` really runs that tool, and `--live-model` lets
 your agent call its real models. `--max-calls` is a hard limit on model calls.
 
@@ -179,8 +181,12 @@ If you already know which node is at fault, skip this step and use `--node` in t
 **7. Write the test.**
 
 ```bash
-uv run nodeproof generate 20261225-101500-3fa9c1
+uv run nodeproof generate 20261225-101500-3fa9c1 --node advise
 ```
+
+Without `--node`, the test is for the node that the diagnosis named. In this example the two nodes
+disagree about the name of a field, so changing either one fixes the run, and the diagnosis may
+name `look_up`. Here we decide that `advise` should be the one to change.
 
 You see what the test will check, and nothing is saved until you agree. To choose the checks
 yourself, use `--expect`. The result is an ordinary pytest file in `tests/nodeproof/` with a JSON
@@ -229,7 +235,7 @@ application code.
 | `nodeproof verify TEST_FILE [--fixed-ref REF \| --fixed-path DIR]` | Check that a test fails now and passes once fixed |
 | `nodeproof mark RUN_ID --note TEXT` | Label a run as a failure, and say what should have happened |
 | `nodeproof mark RUN_ID --ok` | Label a run as correct |
-| `nodeproof judge RUN_ID` | Ask Gemini whether the run went wrong |
+| `nodeproof judge RUN_ID` | Ask the model whether the run went wrong |
 | `nodeproof pr RUN_ID [--create]` | Show the pull request, or open it after you confirm |
 | `nodeproof demo` | Run the whole pipeline on a bundled agent, offline |
 | `nodeproof demo CASE [--fixed] [--export DIR]` | Run one demo bug, or write its source to a folder |
@@ -243,7 +249,7 @@ Everything in `nodeproof.toml` is optional. Put it in the folder you run nodepro
 
 ```toml
 graph = "my_agent:build_graph"        # so you can leave it out of `capture`
-model = "gemini-3.5-flash-lite"       # this is the default
+model = "gpt-6-luna"                  # this is the default
 paths = ["."]                         # folders to import the graph from, such as "src"
 description = """
 What the agent is supposed to do. The judge and the diagnosis work better with this.
@@ -254,12 +260,17 @@ fields = ["loyalty_id"]               # extra field names to redact
 patterns = ['EMP-\d+']                # extra regular expressions to redact
 ```
 
-`judge` and `diagnose` need a Gemini API key, and so does any command that has to suggest checks. Set `GEMINI_API_KEY` in your environment, or copy
-[.env.example](.env.example) to `.env` in the same folder and fill it in.
+`judge` and `diagnose` need an [OpenAI API key](https://platform.openai.com/api-keys), and so does
+any command that has to suggest checks. Set `OPENAI_API_KEY` in your environment, or copy
+[.env.example](.env.example) to `.env` in the same folder and fill it in. `model` can be any OpenAI
+model that supports structured outputs. This key is only for nodeproof. Your agent can use any
+model.
 
 > [!NOTE]
-> In December 2026, the free tier allowed 500 requests per day for the default model,
-> `gemini-3.5-flash-lite`, and 20 for `gemini-helium`. A diagnosis uses about 5 to 12.
+> OpenAI bills for each request. A diagnosis of the demo agent took about 6 requests and cost less
+> than one US cent with the default model, at the
+> [prices](https://developers.openai.com/api/docs/models/gpt-6-luna) of December 2026. Larger
+> traces cost more, and so do your agent's own model calls with `--live-model`.
 
 ## How it works
 
@@ -271,7 +282,7 @@ flowchart LR
     label --> diagnose
     subgraph diagnose["diagnose"]
         direction TB
-        rank["Rank suspects:<br/>rules and Gemini"] --> fork["Continue from the checkpoint before<br/>a node, with and without a correction"]
+        rank["Rank suspects:<br/>rules and the model"] --> fork["Continue from the checkpoint before<br/>a node, with and without a correction"]
         fork --> pick["Earliest correction<br/>that fixes the run"]
     end
     diagnose --> generate["generate: pytest test<br/>and fixture"]
@@ -285,7 +296,7 @@ flowchart LR
 - **Replay** runs your real node code but answers model and tool calls from the recording. If
   your code makes a call that was not recorded, replay stops with an error, even if your agent
   catches the exception. Real tools run only if you name them with `--allow-tool`.
-- **Diagnosis** tests up to five suspects. For each, Gemini sees what that node knew and what
+- **Diagnosis** tests up to five suspects. For each, the model sees what that node knew and what
   simple rules noticed about it, but not what the right outcome was. It says what the node should
   have done, or that it did its job. nodeproof then continues the run from the checkpoint before
   the node, with the correction and without. If the run also comes out right without it, the
@@ -299,44 +310,46 @@ flowchart LR
 
 ## Results
 
-Everything here was measured with `gemini-3.5-flash-lite` on one small demo agent, by the same
-person who wrote the bugs. Expect worse results on real agents. Gemini's replies are saved in the
-repository, so you can recompute the results without an API key, apart from the live prompt tests.
+Everything here was measured in December 2026 with OpenAI's `gpt-6-luna` on one small demo agent,
+by the same person who wrote the bugs. Expect worse results on real agents. The model's replies
+are saved in the repository, so you can recompute the results without an API key, apart from the
+live prompt tests. The prompts were written while using a Gemini model, and were not changed for
+this one.
 
 ### Finding the node at fault
 
-Each bug was diagnosed twice. The baseline is Gemini's own first answer, given the same trace,
-description, and expected outcome, but no experiments.
+Each bug was diagnosed twice. The baseline is the same model's own first answer, given the same
+trace, description, and expected outcome, but no experiments.
 
-| | nodeproof | Just asking Gemini |
+| | nodeproof | Just asking the model |
 |---|---|---|
 | **Ten demo bugs, used to improve the method** | | |
-| Right node named | 17 of 20 | 16 of 20 |
-| Wrong node named | 0 of 20 | 4 of 20 |
-| Inconclusive | 3 of 20 | 0 of 20 |
-| Right node in the top three | 20 of 20 | 18 of 20 |
+| Right node named | 16 of 20 | 20 of 20 |
+| Wrong node named | 2 of 20 | 0 of 20 |
+| Inconclusive | 2 of 20 | 0 of 20 |
+| Right node in the top three | 20 of 20 | 20 of 20 |
 | **Eight held-out bugs** | | |
-| Right node named | 12 of 16 | 11 of 16 |
-| Wrong node named | 0 of 16 | 5 of 16 |
-| Inconclusive | 4 of 16 | 0 of 16 |
-| Right node in the top three | 15 of 16 | 12 of 16 |
+| Right node named | 14 of 16 | 15 of 16 |
+| Wrong node named | 0 of 16 | 1 of 16 |
+| Inconclusive | 2 of 16 | 0 of 16 |
+| Right node in the top three | 16 of 16 | 15 of 16 |
 
-- **It finds the right node about as often as Gemini alone.** A lead of one is too small to mean
-  anything with so few bugs. The difference is in the misses: nodeproof said it could not tell,
-  and Gemini named the wrong node.
-- **What it missed:** a crash on an undelivered order (both times), a denied request sent to the
-  refund step, a rejected approval treated as approved, an off-by-one in the refund window (once
-  each), and a wrong status in the final reply (both times). In each case Gemini did not suggest a
-  correction that worked, or said that the faulty node was fine.
-- **What Gemini missed on its own:** mostly bugs where a later node shows the damage. It blamed
-  the node that crashed, or the one that chose the amount.
-- The first version named 14 of 20 on the ten demo bugs, fewer than Gemini. It was then improved
-  using those bugs. The held-out bugs were written after the prompts were final. One fix came
-  later, from trying the example in this README: a corrected run that still crashes no longer
-  counts as fixed. It did not change the held-out score.
-- "Never wrong" holds only for these 36 diagnoses. It was wrong once on that example, before the
-  fix.
-- Gemini often listed fewer than three nodes, which lowers its top-three score.
+- **On these bugs, just asking this model was more accurate.** It named the right node 35 of 36
+  times, and nodeproof 30 of 36. What the experiments add is evidence: a correction that was
+  run, with a control, and that can be turned into a test.
+- **Where nodeproof was wrong:** a manager approved a smaller refund, and the agent paid the full
+  amount (both times). The model also "corrected" an earlier node by guessing the same amount for
+  another reason. That fixed the run too, and nodeproof picks the earliest correction that works.
+- **Where it could not tell:** a crash on an undelivered order, and a wrong status in the final
+  reply (both times each). The model blamed the right node when it was asked for a correction, but
+  the correction did not fix the run.
+- **What the model missed on its own:** the wrong status in the final reply, once.
+- An earlier measurement with `gemini-3.5-flash-lite` came out differently: nodeproof named the
+  right node 29 of 36 times and never a wrong one, and asking that model directly was right 27 of
+  36 times. The [old results](https://github.com/Kushal-Chandani/nodeproof/tree/a511a77/evals/results)
+  are in the git history. How much the experiments help depends on the model.
+- The method was improved using the ten demo bugs. The held-out bugs were written after the
+  prompts were final.
 
 ```bash
 uv run python -m evals.diagnose_eval
@@ -357,10 +370,9 @@ verified against the corrected agent.
   failure rate. They do not prove a fix.
 - The other prompt bug only happens with the scripted demo model. The real model answered
   correctly 10 of 10 times without the fix, so nodeproof rejected the test.
-- When Gemini suggested the checks for the eight offline bugs, 5 of 8 were right. The other three
-  were rejected when verified. This is why a person has to confirm them. The instructions to
-  Gemini were improved once after seeing its first answers to these same bugs, so expect less on
-  yours.
+- When the model suggested the checks for the eight offline bugs, 6 of 8 were right. The other two
+  were rejected when verified. This is why a person has to confirm them. The instructions for
+  suggesting checks were improved once using these same bugs, so expect less on yours.
 
 ### How accurate is the judge?
 
@@ -368,11 +380,13 @@ Measured on 26 demo runs (10 failing, 16 correct), each judged twice:
 
 | | With a description of the agent | Without |
 |---|---|---|
-| Missed failures | 2 of 20 | 7 of 20 |
-| False positives | 0 of 32 | 2 of 32 |
+| Missed failures | 1 of 20 | 4 of 20 |
+| False positives | 4 of 32 | 3 of 32 |
 
-The description was written with the bugs in mind. The two misses with a description are the same
-bug: a manager approved a smaller refund, and the agent paid the full amount.
+The description was written with the bugs in mind. The one miss with a description is a reply that
+was rejected because its quote was not in the trace. All the false positives come from the same two
+runs: a question the agent could not answer, and a refund request without an order number. The
+judge said the agent should have replied differently.
 
 ```bash
 uv run python -m evals.judge_eval --reasons
@@ -384,10 +398,12 @@ uv run python -m evals.judge_eval --reasons
   numbers, and fields with names such as `password` or `full_name` are replaced. This is best
   effort. A name in free text is only caught if it also appears in one of those fields. Check a
   recording before you share it.
-- **`judge`, `diagnose`, and suggested checks send the redacted trace to Google.** nodeproof asks Google not to store the request.
-  On the free tier, Google may still use it to improve its products.
+- **`judge`, `diagnose`, and suggested checks send the redacted trace to OpenAI.** nodeproof asks
+  OpenAI not to store the response. OpenAI may still
+  [keep it for up to 30 days](https://developers.openai.com/api/docs/guides/your-data) to check for
+  abuse. It says it does not train on API data unless you opt in.
 - **Trace text is treated as untrusted.** It can contain text from your customers or from web pages.
-  It reaches Gemini only as marked data, tests only as escaped literals, and pull requests only as
+  It reaches the model only as marked data, tests only as escaped literals, and pull requests only as
   inline code. A model that reads hostile text can still be misled, which is why experiments and
   you decide, not the model.
 - **`pr` scans again for secrets** and stops if it finds any.
@@ -401,6 +417,8 @@ uv run python -m evals.judge_eval --reasons
 - Nodes that use the current time or random values may not replay. Capture tells you.
 - A subgraph is recorded and corrected as a single node. Parallel nodes are corrected one at a
   time.
+- A correction can fix the run for the wrong reason, and then an earlier node is blamed. Read the
+  correction before you trust the verdict.
 - Diagnosis finds a single node. If two nodes must both be fixed, it is inconclusive.
 - If a node runs several times, only its last run is corrected and tested.
 - A bug inside a tool, or in the graph's wiring between nodes that make no choice, is not found.

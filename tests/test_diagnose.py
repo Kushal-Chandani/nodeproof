@@ -471,13 +471,13 @@ def test_the_command_line_flow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
 
     missing_key = runner.invoke(app, ["diagnose", run_id, "--expect", "want.json", "--yes"])
     assert missing_key.exit_code == 2
-    assert "GEMINI_API_KEY" in missing_key.output
+    assert "OPENAI_API_KEY" in missing_key.output
     assert runner.invoke(app, ["generate", run_id]).exit_code == 2, "there is no diagnosis yet"
 
-    monkeypatch.setenv("GEMINI_API_KEY", "test")
+    monkeypatch.setenv("OPENAI_API_KEY", "test")
     answers = {"approval": {**CORRECT, "already_correct": False, "route": ["reply"]}}
     monkeypatch.setattr(
-        "nodeproof.cli.GeminiClient",
+        "nodeproof.cli.OpenAIClient",
         lambda key, model, budget: FakeModel(["approval"], answers, budget),
     )
     base = ["diagnose", run_id, "--expect", "want.json", "--yes"]

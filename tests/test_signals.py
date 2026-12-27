@@ -157,9 +157,9 @@ def test_mark_command(project: RunTrace) -> None:
 def test_judge_command_saves_a_suggestion(
     project: RunTrace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    monkeypatch.setenv("OPENAI_API_KEY", "x")
     model = FakeModel({"reason": "a\x1b[2Jb", "verdict": "failure", "evidence": ["ORD-1002"]})
-    monkeypatch.setattr("nodeproof.cli.GeminiClient", lambda *a, **k: model)
+    monkeypatch.setattr("nodeproof.cli.OpenAIClient", lambda *a, **k: model)
     done = runner.invoke(app, ["judge", project.run_id])
     assert done.exit_code == 0, done.output
     assert "judge (not confirmed)" in done.output
@@ -172,4 +172,4 @@ def test_judge_command_saves_a_suggestion(
 def test_judge_command_without_a_key(project: RunTrace) -> None:
     done = runner.invoke(app, ["judge", project.run_id])
     assert done.exit_code == 2
-    assert "GEMINI_API_KEY" in done.output
+    assert "OPENAI_API_KEY" in done.output

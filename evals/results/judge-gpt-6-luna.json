@@ -1,48 +1,48 @@
 {
-  "model": "gemini-3.5-flash-lite",
+  "model": "gpt-6-luna",
   "runs": 26,
   "judgements_per_run": 2,
   "with_description": {
     "failing_judgements": 20,
-    "missed_crash": 0,
-    "missed_silent": 2,
+    "missed_crash": 1,
+    "missed_silent": 0,
     "good_judgements": 32,
-    "false_positives": 0,
-    "unusable": 0,
+    "false_positives": 4,
+    "unusable": 1,
     "unsure": 0
   },
   "without_description": {
     "failing_judgements": 20,
     "missed_crash": 0,
-    "missed_silent": 7,
+    "missed_silent": 4,
     "good_judgements": 32,
-    "false_positives": 2,
-    "unusable": 1,
+    "false_positives": 3,
+    "unusable": 0,
     "unsure": 0
   },
   "wrong": [
     {
-      "run": "c05-faulty",
+      "run": "c03-faulty",
       "with_description": true,
       "verdicts": [
-        "ok",
-        "ok"
+        "unusable",
+        "failure"
       ]
     },
     {
-      "run": "c01-faulty",
-      "with_description": false,
+      "run": "g-question",
+      "with_description": true,
       "verdicts": [
         "failure",
-        "unusable"
+        "failure"
       ]
     },
     {
-      "run": "c04-faulty",
-      "with_description": false,
+      "run": "g-no-order-id",
+      "with_description": true,
       "verdicts": [
-        "ok",
-        "ok"
+        "failure",
+        "failure"
       ]
     },
     {
@@ -63,6 +63,14 @@
     },
     {
       "run": "g-question",
+      "with_description": false,
+      "verdicts": [
+        "failure",
+        "ok"
+      ]
+    },
+    {
+      "run": "g-no-order-id",
       "with_description": false,
       "verdicts": [
         "failure",

@@ -43,7 +43,7 @@ class Config(BaseModel):
     graph: str | None = None
     description: str | None = None
     """What the agent is supposed to do. Given to the judge."""
-    model: str = "gemini-3.5-flash-lite"
+    model: str = "gpt-6-luna"
     paths: list[str] = Field(default_factory=lambda: ["."])
     """Folders to import the graph from, relative to the project."""
     redact: RedactConfig = Field(default_factory=RedactConfig)
@@ -62,12 +62,12 @@ def load_config(root: Path) -> Config:
         raise NodeproofError(f"{FILE_NAME} is not valid: {error}") from error
 
 
-def gemini_api_key(root: Path) -> str:
+def openai_api_key(root: Path) -> str:
     """The key from the environment, or from ``.env`` in the project folder."""
-    key = os.environ.get("GEMINI_API_KEY", "").strip()
-    key = key or read_env_file(root).get("GEMINI_API_KEY", "")
+    key = os.environ.get("OPENAI_API_KEY", "").strip()
+    key = key or read_env_file(root).get("OPENAI_API_KEY", "")
     if not key:
-        raise NodeproofError("Set GEMINI_API_KEY in the environment or in .env. See .env.example")
+        raise NodeproofError("Set OPENAI_API_KEY in the environment or in .env. See .env.example")
     return key
 
 
