@@ -8,7 +8,7 @@ from typing import Any, Literal
 from langgraph.graph import END, StateGraph
 from pydantic import BaseModel, ConfigDict
 
-from nodeproof.diagnose.correct import UnusableCorrectionError, propose_correction
+from nodeproof.diagnose.correct import UnusableCorrectionError, propose_correction, source_of
 from nodeproof.diagnose.fork import Lab, Trial
 from nodeproof.diagnose.rank import MAX_SUSPECTS, Step, Suspect, rank, steps_of
 from nodeproof.errors import NodeproofError
@@ -24,7 +24,7 @@ Status = Literal[
     "inconclusive",
     "not_tested",
 ]
-ATTEMPTS = 2
+ATTEMPTS = 3
 _ORDER: list[Status] = [
     "fixed", "unreliable", "inconclusive", "not_tested", "not_fixed", "already_correct",
 ]  # fmt: skip
@@ -61,6 +61,7 @@ class Diagnosis(BaseModel):
     max_model_calls: int
     allowed_tools: list[str]
     live_model: bool
+    showed_code: bool = False
 
     @property
     def ranking(self) -> list[str]:
@@ -102,7 +103,12 @@ def diagnose(
     warnings = []
     for suspect, result in list(zip(suspects, results, strict=True))[:MAX_SUSPECTS]:
         try:
-            _test(lab, client, suspect, result, steps, routes, state_fields, description, note)
+            code = source_of(graph.nodes[suspect.step.node].runnable) if lab.show_code else None
+            if code:
+                code = lab.new_redactor().text(code)
+            _test(
+                lab, client, suspect, result, steps, routes, state_fields, description, note, code
+            )
         except BudgetExceededError as error:
             warnings.append(f"{error}, so not every suspect was tested")
             break
@@ -133,6 +139,7 @@ def diagnose(
         max_model_calls=lab.budget.limit,
         allowed_tools=sorted(lab.allow_tools),
         live_model=lab.live_models,
+        showed_code=lab.show_code,
     )
 
 
@@ -166,10 +173,11 @@ def _test(
     state_fields: set[str],
     description: str | None,
     note: str | None,
+    code: str | None,
 ) -> None:
     step = suspect.step
     elsewhere = {key for s in steps if s.node != step.node for key in s.update}
-    earlier: tuple[str, str] | None = None
+    earlier: list[tuple[str, str]] = []
     for _ in range(ATTEMPTS):
         try:
             result.correction, result.detail = propose_correction(
@@ -181,11 +189,12 @@ def _test(
                 clues=suspect.clues,
                 description=description,
                 note=note,
+                code=code,
                 earlier=earlier,
             )
         except UnusableCorrectionError as error:
             result.status, result.detail = "inconclusive", f"The correction was unusable: {error}"
-            earlier = (error.answer, str(error))
+            earlier.append((error.answer, str(error)))
             continue
         except BadReplyError as error:  # any other problem with the model must end the diagnosis
             result.status, result.detail = "inconclusive", str(error)
@@ -193,7 +202,11 @@ def _test(
         if result.correction is None:
             result.status = "already_correct"
             return
-        corrected = result.corrected = lab.run(step, result.correction)
+        for correction in _variants(result.correction):
+            result.correction = correction
+            corrected = result.corrected = lab.run(step, correction)
+            if corrected.passed or corrected.undecided:
+                break
         if corrected.undecided:
             result.status, result.detail = "inconclusive", str(corrected.problem)
             return
@@ -204,7 +217,7 @@ def _test(
             return
         # Tell only that a later step failed, never what the right outcome would be.
         problem = f"A later step then failed: {corrected.crash}"
-        earlier = (result.correction.model_dump_json(exclude={"source"}), problem)
+        earlier.append((result.correction.model_dump_json(exclude={"source"}), problem))
     else:
         return
 
@@ -219,6 +232,13 @@ def _test(
         )
     else:
         result.status = "fixed" if corrected.passed == corrected.runs else "unreliable"
+
+
+def _variants(correction: Correction) -> list[Correction]:
+    """A right tool call often makes the node write the right state, so try that alone first."""
+    if correction.tool_args and correction.output:
+        return [correction.model_copy(update={"output": None}), correction]
+    return [correction]
 
 
 def possible_routes(graph: Any) -> dict[str, list[str]]:

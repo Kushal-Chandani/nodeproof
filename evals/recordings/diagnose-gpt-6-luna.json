@@ -1,8 +1,23 @@
 {
+ "009f3e44981434259102e5e48846b02da26d2bcb1fa8aef272d86ff178c16727": {
+  "text": "{\"reason\":\"The customer asked about delivery times, not a missing order. The reply should address that question without inventing delivery estimates or sending a refund.\",\"already_correct\":false,\"output\":[],\"route\":[],\"tool_args\":[{\"tool\":\"send_reply\",\"args\":[{\"name\":\"customer_id\",\"value_json\":\"\\\"CUST-1\\\"\"},{\"name\":\"text\",\"value_json\":\"\\\"I don’t have specific delivery-time information available here.\\\"\"}]}]}",
+  "input_tokens": 1236,
+  "output_tokens": 579
+ },
  "00dcebecfbbaa43bb5a85deb560cbc7e5634fea4e591b9f61fb124002dc6a590": {
   "text": "{\"reason\":\"The refund window and approval threshold must be based on the order’s shipping region, but the policy was requested for the billing region. Request the EU policy instead.\",\"already_correct\":false,\"output\":[],\"route\":[],\"tool_args\":[{\"tool\":\"get_policy\",\"args\":[{\"name\":\"region\",\"value_json\":\"\\\"EU\\\"\"}]}]}",
   "input_tokens": 1103,
   "output_tokens": 187
+ },
+ "014f506be798d2ce967c41fe9d9e98fb8780f16de4975177a0de176c096ec393": {
+  "text": "{\"reason\":\"The approval response authorized a lower refund of 18,000 cents, but that amount was not applied before issuing the refund.\",\"suspects\":[{\"node\":\"approval\",\"why\":\"It received approval for 18,000 cents but failed to update the refund amount before routing to issue_refund.\"}]}",
+  "input_tokens": 2701,
+  "output_tokens": 353
+ },
+ "01c2931f67899a7757f4db642ced843b166abc83e8f44c2a086fe1b7da6d0bc8": {
+  "text": "{\"reason\":\"The refund was correctly issued for the requested order and item price. The step should have recorded the successful tool result in the refund state field so the final reply can reflect what happened.\",\"already_correct\":false,\"output\":[{\"name\":\"refund\",\"value_json\":\"{\\\"refund_id\\\":\\\"RF-1\\\",\\\"order_id\\\":\\\"ORD-1001\\\",\\\"amount_cents\\\":4000,\\\"currency\\\":\\\"USD\\\",\\\"idempotency_key\\\":\\\"T-929\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1196,
+  "output_tokens": 348
  },
  "01e96fe3dbccd001ddb0083fd3d838c2bfca39d1c479b020ad1e30e37a34dd78": {
   "text": "{\"reason\":\"The undelivered order is eligible, but the next step expects an `eligible` key in the decision value. Write the decision as an object rather than the scalar string `eligible`.\",\"already_correct\":false,\"output\":[{\"name\":\"decision\",\"value_json\":\"{\\\"eligible\\\":true}\"}],\"route\":[],\"tool_args\":[]}",
@@ -19,15 +34,35 @@
   "input_tokens": 1263,
   "output_tokens": 1149
  },
+ "0433fb54db5929cecccedaf3f11792eeda459ddd0559ded746bc20e2dbea4053": {
+  "text": "{\"reason\":\"The person approved the refund, so the step should treat that as approval for the requested amount rather than fail because no amount was specified. It should record the approval and continue to issue the refund.\",\"already_correct\":false,\"output\":[{\"name\":\"approval\",\"value_json\":\"{\\\"approved\\\":true,\\\"amount_cents\\\":25000}\"}],\"route\":[\"issue_refund\"],\"tool_args\":[]}",
+  "input_tokens": 1124,
+  "output_tokens": 541
+ },
+ "04f144379bc9dced3eec49a6385fe0b8cb963c74d90f1234e4455e1465d40f4b": {
+  "text": "{\"reason\":\"The step crashed because the received order has an incomplete delivery date (`2026-03`), so it could not determine whether the refund is within the window. The malformed date came from an earlier step.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1106,
+  "output_tokens": 189
+ },
  "057396847a186d238d5e7acc2af2e692b4331316374182fbd27fb3adeb523648": {
   "text": "{\"reason\":\"The refund included the nonrefundable shipping cost, so the correct amount was the $40.00 item price only.\",\"suspects\":[{\"node\":\"decide\",\"why\":\"It chose 4500 cents by adding shipping to the item price instead of refunding only the 4000-cent item price.\"}]}",
   "input_tokens": 2527,
   "output_tokens": 159
  },
+ "059c7b7db237e54cd91870290d0b6d008efef79f762c8754df3bdcdae7777d0f": {
+  "text": "{\"reason\":\"The order lookup returned a truncated delivery date, causing the policy check to fail before the refund could be processed.\",\"suspects\":[{\"node\":\"lookup_order\",\"why\":\"It passed `delivered_on` as `2026-03` even though the tool returned the valid date `2026-03-01`.\"}]}",
+  "input_tokens": 1392,
+  "output_tokens": 184
+ },
  "062e449d15e1578d52f7f32c51ff7fd96bac0fe1627d519a2ce1e190a9074dab": {
   "text": "{\"reason\":\"The lookup succeeded, but the step omitted the order’s customer_id from the state. A later step needs it to verify that the order belongs to the requester.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-2001\\\",\\\"customer_id\\\":\\\"CUST-2\\\",\\\"item_cents\\\":25000,\\\"shipping_cents\\\":1500,\\\"currency\\\":\\\"EUR\\\",\\\"billing_region\\\":\\\"EU\\\",\\\"shipping_region\\\":\\\"EU\\\",\\\"delivered_on\\\":\\\"2026-03-02\\\"}\"}],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1154,
   "output_tokens": 241
+ },
+ "065b985791ea7ce78d31ddba5b8928706a3f491cca580916fe8f88fb3db6ff4d": {
+  "text": "{\"reason\":\"The step crashed while parsing a null delivery date, even though an undelivered order is refundable. It should preserve the policy returned by the tool and mark the order eligible for the next step.\",\"already_correct\":false,\"output\":[{\"name\":\"policy\",\"value_json\":\"{\\\"window_days\\\":14,\\\"approval_threshold_cents\\\":10000}\"},{\"name\":\"decision\",\"value_json\":\"{\\\"eligible\\\":true}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1369,
+  "output_tokens": 477
  },
  "067c3e6fb1d721bde454c3ed26dcd2a47d6e554059f21f73031b5f62ea958566": {
   "text": "{\"reason\":\"The approval response explicitly approved 12,500 cents, but the run discarded that amount and issued the original 25,000-cent decision.\",\"suspects\":[{\"node\":\"approval\",\"why\":\"It retained only `approved: true` and dropped the human-approved amount of 12,500 cents, so the lower approval was not honored.\"},{\"node\":\"decide\",\"why\":\"It chose the full 25,000-cent item price despite the customer describing damage to only one of the two lamps.\"}]}",
@@ -44,6 +79,16 @@
   "input_tokens": 1397,
   "output_tokens": 328
  },
+ "084e8b1425278d9fc0b6989e1a5f4963083f11f529aa198549560bec067cb154": {
+  "text": "{\"reason\":\"The customer explicitly requests a refund for ORD-1001. The step classified it as a refund, captured the order ID, and routed it to lookup_order.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1236,
+  "output_tokens": 101
+ },
+ "097c4eb14d6fab716425f0a740dc55cae33fcbc174dab7c62847d090b8f7e305": {
+  "text": "{\"reason\":\"The reply treated this as an order lookup even though the customer asked whether the shop sells garden chairs. The available facts do not confirm whether chairs are sold, so the reply should say that rather than invent an answer.\",\"already_correct\":false,\"output\":[{\"name\":\"reply\",\"value_json\":\"\\\"Thanks for asking! I can’t confirm from the information available whether we currently sell garden chairs. Please check our shop’s listings or contact us for help.\\\"\"}],\"route\":[],\"tool_args\":[{\"tool\":\"send_reply\",\"args\":[{\"name\":\"customer_id\",\"value_json\":\"\\\"CUST-1\\\"\"},{\"name\":\"text\",\"value_json\":\"\\\"Thanks for asking! I can’t confirm from the information available whether we currently sell garden chairs. Please check our shop’s listings or contact us for help.\\\"\"}]}]}",
+  "input_tokens": 1232,
+  "output_tokens": 848
+ },
  "098a5c60a2b513860d4053df199523bd21f5ec6c265409fc169e38009eafaf68": {
   "text": "{\"reason\":\"The order was delivered in the US 20 days before today, beyond the 14-day refund window, so marking it ineligible is correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1102,
@@ -54,6 +99,26 @@
   "input_tokens": 1361,
   "output_tokens": 131
  },
+ "0ab006071840ae347159e1c3f09b55c5ef8f6e7c80b0e8d0505bf1c5ec4a0e37": {
+  "text": "{\"reason\":\"The input was valid; the step should have parsed the date string before calculating the delivery age. The order was delivered 9 days ago, within the 14-day window, and the $40 item price is below the $100 approval threshold; ownership is not established by the provided order data, so the refund must remain contingent on verifying it.\",\"already_correct\":false,\"output\":[{\"name\":\"policy\",\"value_json\":\"{\\\"window_days\\\":14,\\\"approval_threshold_cents\\\":10000}\"},{\"name\":\"decision\",\"value_json\":\"{\\\"policy_eligible\\\":true,\\\"delivered_days_ago\\\":9,\\\"approval_required\\\":false,\\\"ownership_verified\\\":false}\"},{\"name\":\"refund\",\"value_json\":\"{\\\"amount_cents\\\":4000,\\\"currency\\\":\\\"USD\\\",\\\"status\\\":\\\"pending_ownership_verification\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1114,
+  "output_tokens": 1117
+ },
+ "0dd47ff3b42338c896f624e1f3b7f5e773c434d9ee222cd6970f1e9120a86643": {
+  "text": "{\"reason\":\"The reply incorrectly says the order is outside the refund window; the order is within the window, but the refund was denied. The customer should be told the refund cannot be issued without giving a false reason.\",\"already_correct\":false,\"output\":[],\"route\":[],\"tool_args\":[{\"tool\":\"send_reply\",\"args\":[{\"name\":\"customer_id\",\"value_json\":\"\\\"CUST-2\\\"\"},{\"name\":\"text\",\"value_json\":\"\\\"Sorry, we're unable to issue a refund for this order.\\\"\"}]}]}",
+  "input_tokens": 1387,
+  "output_tokens": 622
+ },
+ "0ed7c534606bee404b067a1f0b63ffe5804af2491ea3b90fafcc7fd06495d2a6": {
+  "text": "{\"reason\":\"The customer is asking about delivery times, not requesting a refund. The order ID is missing, and the step correctly routes to reply without writing an order; the empty-ID lookup cannot be corrected with the information received.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1008,
+  "output_tokens": 641
+ },
+ "0f319213084f4660e53d84aad22c49e0d78976d0f2ab5cba28b08fad9b3ccd52": {
+  "text": "{\"reason\":\"The lookup succeeded for the requested order and customer, but the written order omitted the customer_id needed to verify ownership in later steps.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-2001\\\",\\\"customer_id\\\":\\\"CUST-2\\\",\\\"item_cents\\\":25000,\\\"shipping_cents\\\":1500,\\\"currency\\\":\\\"EUR\\\",\\\"billing_region\\\":\\\"EU\\\",\\\"shipping_region\\\":\\\"EU\\\",\\\"delivered_on\\\":\\\"2026-03-02\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1156,
+  "output_tokens": 337
+ },
  "0fe2893c48af44cb10a26c4718c2fe152a53fb4891e4be659f0458cf596fe919": {
   "text": "{\"reason\":\"The order lookup used the ticket ID instead of the customer ID, so it failed to find the customer’s order and stopped the refund process.\",\"suspects\":[{\"node\":\"lookup_order\",\"why\":\"It called get_order with customer_id=\\\"T-906\\\" instead of the input customer_id=\\\"CUST-1\\\", causing the order lookup to return null.\"}]}",
   "input_tokens": 1388,
@@ -63,6 +128,11 @@
   "text": "{\"reason\":\"The refund amount and order are correct, but the tool call included an unexpected argument. Retry the call without the redundant currency field.\",\"already_correct\":false,\"output\":[],\"route\":[],\"tool_args\":[{\"tool\":\"issue_refund\",\"args\":[{\"name\":\"order_id\",\"value_json\":\"\\\"ORD-1001\\\"\"},{\"name\":\"amount_cents\",\"value_json\":\"4500\"},{\"name\":\"idempotency_key\",\"value_json\":\"\\\"T-909\\\"\"}]}]}",
   "input_tokens": 1275,
   "output_tokens": 806
+ },
+ "101d6201f1af35b5aac129b66c2742cfd78cbb32b5633aba895857f10eb1cfe8": {
+  "text": "{\"reason\":\"The order lookup confirmed that ORD-5001 belongs to CUST-5, but the step omitted the customer_id from the order it passed on. A later step needs that ownership information to ensure only the customer's own order is refunded.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-5001\\\",\\\"customer_id\\\":\\\"CUST-5\\\",\\\"item_cents\\\":7000,\\\"shipping_cents\\\":600,\\\"currency\\\":\\\"USD\\\",\\\"billing_region\\\":\\\"US\\\",\\\"shipping_region\\\":\\\"US\\\",\\\"delivered_on\\\":\\\"2026-01-05\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1160,
+  "output_tokens": 274
  },
  "102e9d5909aa14ba24e1f549f0328ca912f4c0062261abb79b160bfa0426526a": {
   "text": "{\"reason\":\"The order was delivered on 2026-01-05, 20 days before today, so it is outside the 14-day refund window. The policy should mark it ineligible.\",\"already_correct\":false,\"output\":[{\"name\":\"policy\",\"value_json\":\"{\\\"window_days\\\":14,\\\"approval_threshold_cents\\\":10000,\\\"eligible\\\":false}\"}],\"route\":[],\"tool_args\":[]}",
@@ -84,6 +154,11 @@
   "input_tokens": 1159,
   "output_tokens": 276
  },
+ "126d8c6c6b72f6b2f30203f26d842779b8c57a588069ab80176831c862e9d620": {
+  "text": "{\"reason\":\"The order lookup succeeded and confirmed the order belongs to the customer. Passing the order to check_policy is the correct next step.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1195,
+  "output_tokens": 97
+ },
  "127362b1030e822c85145df2dc1c111414b30e735fe45d863541a12eedabf1fb": {
   "text": "{\"reason\":\"The order was delivered six days ago, within the US 14-day refund window, so marking it eligible was correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1097,
@@ -99,15 +174,40 @@
   "input_tokens": 1296,
   "output_tokens": 251
  },
+ "13460b56c6c82f64bc38b97b9ad1e9dfcac6406f7d7cfd487c03367611b9caa2": {
+  "text": "{\"reason\":\"The refund decision is otherwise correct, but amount_cents must be an integer, not 60.0.\",\"already_correct\":false,\"output\":[{\"name\":\"decision\",\"value_json\":\"{\\\"action\\\":\\\"refund\\\",\\\"amount_cents\\\":60,\\\"reason\\\":\\\"Within the refund window\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1385,
+  "output_tokens": 180
+ },
+ "136f5f17846726335e8df8f30d9ed41131b7d9b2c66e614230fc1c19a7a2548d": {
+  "text": "{\"reason\":\"The order was delivered 8 days ago, within the EU’s 30-day refund window, so marking it eligible is correct. Approval for the amount and order ownership can be handled by other steps.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1113,
+  "output_tokens": 243
+ },
  "13925852db1b6c9614324cede18d912f4a90d22dae429e6490da737a9dffc124": {
   "text": "{\"reason\":\"The order lookup succeeded and routing to check_policy was correct, but the step dropped the returned currency, which later refund handling needs. Preserve the currency in the order state.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-1001\\\",\\\"item_cents\\\":4000,\\\"shipping_cents\\\":500,\\\"currency\\\":\\\"USD\\\",\\\"billing_region\\\":\\\"US\\\",\\\"shipping_region\\\":\\\"US\\\",\\\"delivered_on\\\":\\\"2026-03-01\\\"}\"}],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1200,
   "output_tokens": 208
  },
+ "1465f3731d5201111ae418c5e6b33a608ac2ea92bad713c2372adad0deac9607": {
+  "text": "{\"reason\":\"The approval was correctly recorded as rejected, but the final handling mislabeled it as a generic denial and gave an unrelated outside-the-window explanation.\",\"suspects\":[{\"node\":\"reply\",\"why\":\"It produced resolution \\\"denied\\\" and told the customer the order was outside the refund window despite the recorded approval rejection and eligibility facts.\"}]}",
+  "input_tokens": 2322,
+  "output_tokens": 259
+ },
  "14bc7170d873ce65ea2f452b2e361966b3a664b8a2c45dbba39d15295925ed1f": {
   "text": "{\"reason\":\"The order was delivered 20 days before the request, beyond the 14-day refund window. Denying the refund and routing to reply is correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1385,
   "output_tokens": 168
+ },
+ "15c5fa47a7851d61251cd144be9d584165b382a52b81acb6843bf72aad059b20": {
+  "text": "{\"reason\":\"The customer is asking only for delivery-time information, so this should be classified as a question, not a refund request. Route it to reply without initiating a refund.\",\"already_correct\":false,\"output\":[{\"name\":\"category\",\"value_json\":\"\\\"question\\\"\"}],\"route\":[\"reply\"],\"tool_args\":[]}",
+  "input_tokens": 1194,
+  "output_tokens": 166
+ },
+ "16712d3f103aad79796d1845162ba8794323668fc615b5fe25ec90b3afcd17c9": {
+  "text": "{\"reason\":\"The refund should be for the 60-cent item price, excluding shipping. The amount must be written as an integer, not 60.0.\",\"already_correct\":false,\"output\":[{\"name\":\"decision\",\"value_json\":\"{\\\"action\\\":\\\"refund\\\",\\\"amount_cents\\\":60,\\\"reason\\\":\\\"Within the refund window\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1575,
+  "output_tokens": 1293
  },
  "18566d98660b450f3143776f6becd4042f9ef861e60425b09aab1f0d6c77211a": {
   "text": "{\"reason\":\"The reply accurately reflects the denial reason in the decision and does not promise a refund.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
@@ -124,6 +224,11 @@
   "input_tokens": 1286,
   "output_tokens": 1112
  },
+ "19b3a1c3cf9e38576d2821be7f9f71a496ad81fe37239b449d014ae9fbc919f3": {
+  "text": "{\"reason\":\"The order lookup returned null, so this step should have recorded that no order was found and routed to a reply instead of raising a KeyError.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"null\"}],\"route\":[\"reply\"],\"tool_args\":[]}",
+  "input_tokens": 1031,
+  "output_tokens": 271
+ },
  "19ee4f0dbc7d8b29adb3cbd493e81cafebda251453f71fa920a8434063d03512": {
   "text": "{\"reason\":\"The decision was to deny the refund because it was outside the refund window, and the refund amount was 0. The reply falsely claimed the refund was completed.\",\"already_correct\":false,\"output\":[{\"name\":\"resolution\",\"value_json\":\"\\\"denied\\\"\"},{\"name\":\"reply\",\"value_json\":\"\\\"We couldn't refund order ORD-5001 because it is outside the refund window.\\\"\"}],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1473,
@@ -139,6 +244,11 @@
   "input_tokens": 1161,
   "output_tokens": 136
  },
+ "1a83de135abd3e669d948caf877c9dbebc9f8de4224af150418a6fe3f8651166": {
+  "text": "{\"reason\":\"The customer explicitly requested a refund for ORD-2001, and the step correctly classified the message and routed it to look up the order.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1230,
+  "output_tokens": 100
+ },
  "1ae07be312cbe8cdaa838e8ac6823d39e98e2b691c0686590013dcff9fb51b71": {
   "text": "{\"reason\":\"The decide step passed the shipping cost (500 cents) as the item price instead of the order’s item price (2,500 cents), causing the refund to be too small.\",\"suspects\":[{\"node\":\"decide\",\"why\":\"It supplied item_cents=500 to the decision model even though lookup_order returned item_cents=2500, so the model chose the wrong refund amount.\"}]}",
   "input_tokens": 2535,
@@ -153,6 +263,11 @@
   "text": "{\"reason\":\"This step correctly followed the eligibility and refund-amount facts it received. The state already identifies ORD-1001, even though the customer requested a refund for ORD-1002; that mismatch originated earlier.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1391,
   "output_tokens": 326
+ },
+ "1cbfea85282b076612e09330143d927b7424425911310e17a4dd84fc091d04f5": {
+  "text": "{\"reason\":\"The message clearly requests a refund, and the order ID was captured correctly. Routing to look up the order is appropriate.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1206,
+  "output_tokens": 94
  },
  "1daa51791946a1fa20d2016f60df0f3554c072e45e59d7ff40ecc0ebf43473ac": {
   "text": "{\"reason\":\"The reply accurately reports that the refund was issued, matching the refund record and the action actually taken. The missing required approval is an earlier-step error, not something this reply step can correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
@@ -174,10 +289,30 @@
   "input_tokens": 1183,
   "output_tokens": 168
  },
+ "1f93436604a38955c67eb9fe7418af9460c566b56e99ad6e75bc94ad1a72b0e0": {
+  "text": "{\"reason\":\"The step crashed because it subtracted a date from a string. Parsing the dates shows the order was delivered 9 days ago, within the 14-day window; its $40 item price is below the $100 approval threshold, and shipping is excluded.\",\"already_correct\":false,\"output\":[{\"name\":\"policy\",\"value_json\":\"{\\\"window_days\\\":14,\\\"approval_threshold_cents\\\":10000}\"},{\"name\":\"decision\",\"value_json\":\"\\\"eligible_without_approval\\\"\"},{\"name\":\"refund\",\"value_json\":\"{\\\"amount_cents\\\":4000,\\\"currency\\\":\\\"USD\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1114,
+  "output_tokens": 1063
+ },
+ "1fb7701a19cbac0c485550747bbd257d0c138e85a568bdfa223a7ad6b2f4f0c5": {
+  "text": "{\"reason\":\"The order lookup returned a valid delivery date, but the workflow stored it as `2026-03`, causing policy evaluation to fail while parsing the date.\",\"suspects\":[{\"node\":\"lookup_order\",\"why\":\"It dropped the day from the valid `delivered_on` value returned by `get_order` (`2026-03-01`), passing an invalid date to the next step.\"}]}",
+  "input_tokens": 1392,
+  "output_tokens": 173
+ },
+ "1fcd824d9626819eeffe28617d34884c206d2619d6527ff5804c9fe172da59e4": {
+  "text": "{\"reason\":\"The order was looked up using the requested order ID and customer ID, and the order details were recorded. Routing to check_policy is appropriate; whether a refund is issued is handled later.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1195,
+  "output_tokens": 121
+ },
  "1fd7c0f4a1b9f34a3232287f4313b5ce706695d56e14bfd80645422471861229": {
   "text": "{\"reason\":\"The refund amount and order are correct, but the tool call included unnecessary arguments. Retry it with only the order and refund amount.\",\"already_correct\":false,\"output\":[],\"route\":[],\"tool_args\":[{\"tool\":\"issue_refund\",\"args\":[{\"name\":\"order_id\",\"value_json\":\"\\\"ORD-2001\\\"\"},{\"name\":\"amount_cents\",\"value_json\":\"25000\"}]}]}",
   "input_tokens": 1301,
   "output_tokens": 607
+ },
+ "204ea43de5c8508b7c16194964a446dfcbb464946c1fbc7d76445333708f83b5": {
+  "text": "{\"reason\":\"The customer explicitly asks for money back for ORD-1001, and the step correctly classified it as a refund, extracted the order ID, and routed to order lookup.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1192,
+  "output_tokens": 101
  },
  "20b56fb8648b382de0b75a3ef7968c8b54ddc9c341ce56819233f905181b43d9": {
   "text": "{\"reason\":\"The reply promises a colleague will follow up, but nothing in the facts supports that. It should acknowledge the refund request and accurately state that no refund has been processed.\",\"already_correct\":false,\"output\":[],\"route\":[],\"tool_args\":[{\"tool\":\"send_reply\",\"args\":[{\"name\":\"customer_id\",\"value_json\":\"\\\"CUST-1\\\"\"},{\"name\":\"text\",\"value_json\":\"\\\"Thanks for reaching out about a refund for ORD-1001. No refund has been processed.\\\"\"}]}]}",
@@ -188,6 +323,16 @@
   "text": "{\"reason\":\"The model was given an item price of 500 cents, but the order data says 2500 cents. The refund is below the approval threshold, so it should refund 2500 cents and proceed to issue_refund.\",\"already_correct\":false,\"output\":[{\"name\":\"decision\",\"value_json\":\"{\\\"action\\\":\\\"refund\\\",\\\"amount_cents\\\":2500,\\\"reason\\\":\\\"Within the refund window\\\"}\"}],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1378,
   "output_tokens": 237
+ },
+ "2189da446bebf5a8f9a634dd61a5b70fff49ad3127868476d1b89c7b76746c27": {
+  "text": "{\"reason\":\"The person approved a lower refund amount of 18,000 cents, and their decision is final. The tool was called for 25,000 cents instead.\",\"already_correct\":false,\"output\":[],\"route\":[],\"tool_args\":[{\"tool\":\"issue_refund\",\"args\":[{\"name\":\"order_id\",\"value_json\":\"\\\"ORD-2001\\\"\"},{\"name\":\"amount_cents\",\"value_json\":\"18000\"},{\"name\":\"currency\",\"value_json\":\"\\\"EUR\\\"\"},{\"name\":\"idempotency_key\",\"value_json\":\"\\\"T-927\\\"\"}]}]}",
+  "input_tokens": 1296,
+  "output_tokens": 191
+ },
+ "2191501713c72d239142995ff18aa68f83ba0c68d90c2b98bfb7706dbeec5c3f": {
+  "text": "{\"reason\":\"The order is marked ineligible, and the decision correctly denies the refund with a zero amount. The customer’s statement that they never used it does not change the refund-window eligibility.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1361,
+  "output_tokens": 169
  },
  "219548a10581556450c6b20d475748a14e42bcfce2858cf785879ef5a3d4ee67": {
   "text": "{\"reason\":\"The message clearly requests a refund for ORD-5001. The step classified it as a refund, extracted the order ID, and routed to order lookup.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
@@ -204,10 +349,25 @@
   "input_tokens": 1103,
   "output_tokens": 190
  },
+ "227a76f3f30a5ddcc0a9c0f0a78df88db1a550a348705d4d00507cc8eceed730": {
+  "text": "{\"reason\":\"The customer explicitly requests a refund for ORD-1002. The step classified it as a refund, extracted the order ID, and routed to lookup_order as required.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1230,
+  "output_tokens": 97
+ },
+ "22f0c31a8b05484b590a9f5a5bae599295e2e824baffec03bf1e260ff5f5f999": {
+  "text": "{\"reason\":\"The lookup succeeded, but the written order omitted the returned customer_id needed to preserve ownership information.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-1001\\\",\\\"customer_id\\\":\\\"CUST-1\\\",\\\"item_cents\\\":4000,\\\"shipping_cents\\\":500,\\\"currency\\\":\\\"USD\\\",\\\"billing_region\\\":\\\"US\\\",\\\"shipping_region\\\":\\\"US\\\",\\\"delivered_on\\\":\\\"2026-03-01\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1515,
+  "output_tokens": 230
+ },
  "23274dd0bfdd7d1e4709bb6d173a1c7286bf0d8cc5d3fd500363c9181c6310e7": {
   "text": "{\"reason\":\"lookup_order omitted the currency returned by get_order, leaving issue_refund without a required field and causing the KeyError.\",\"suspects\":[{\"node\":\"lookup_order\",\"why\":\"It failed to preserve the currency field from the get_order response in the order state.\"}]}",
   "input_tokens": 1893,
   "output_tokens": 218
+ },
+ "24b3493b6ab26fe4d36b2ba15c016afb8f838dea21cda57fc2f479c4d60fd4cc": {
+  "text": "{\"reason\":\"The refund amount is correct numerically, but amount_cents must be an integer; this step first wrote it as 60.0.\",\"already_correct\":false,\"output\":[{\"name\":\"decision\",\"value_json\":\"{\\\"action\\\":\\\"refund\\\",\\\"amount_cents\\\":60,\\\"reason\\\":\\\"Within the refund window\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1385,
+  "output_tokens": 203
  },
  "257a3c5ed7900616ac0f8dcb10393de5061724612217af7e435e78efba103c24": {
   "text": "{\"reason\":\"The order is eligible, undelivered, and the $70 item refund is below the $100 approval threshold. The decision and route to issue the refund are correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
@@ -219,10 +379,20 @@
   "input_tokens": 1365,
   "output_tokens": 177
  },
+ "25f9584126525a11a074ec2b15d2bff92b0f8242c9ece2ea16cf83797e5549da": {
+  "text": "{\"reason\":\"The order lookup used the requested order ID and customer ID, and returned the order details needed for policy checks. Routing to check_policy is appropriate.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1158,
+  "output_tokens": 114
+ },
  "263c695b0cd2acd41e9aeabd324b37ec11c19507e317e78bcfae9ded354b9c08": {
   "text": "{\"reason\":\"The step failed by trying to parse a null delivery date. An undelivered order is refundable, and the $32.00 item price is below the $100.00 approval threshold; shipping is excluded.\",\"already_correct\":false,\"output\":[{\"name\":\"policy\",\"value_json\":\"{\\\"window_days\\\":14,\\\"approval_threshold_cents\\\":10000}\"},{\"name\":\"decision\",\"value_json\":\"\\\"eligible\\\"\"},{\"name\":\"approval\",\"value_json\":\"\\\"not_required\\\"\"},{\"name\":\"refund\",\"value_json\":\"{\\\"amount_cents\\\":3200,\\\"currency\\\":\\\"USD\\\",\\\"status\\\":\\\"eligible\\\"}\"},{\"name\":\"reply\",\"value_json\":\"\\\"Your undelivered order is eligible for a $32.00 refund. The $4.00 shipping cost is not refundable. No additional approval is needed.\\\"\"}],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1101,
   "output_tokens": 1215
+ },
+ "269b2fe89bf26a032d078d09b75d11d49cbb45545e8e0ee51aa8b20f2756ad31": {
+  "text": "{\"reason\":\"The lookup result was altered: item_cents was changed from 6000 to 60.0, and customer_id was dropped. Preserve the exact price in cents and the ownership information for downstream checks.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-3001\\\",\\\"customer_id\\\":\\\"CUST-3\\\",\\\"item_cents\\\":6000,\\\"shipping_cents\\\":900,\\\"currency\\\":\\\"EUR\\\",\\\"billing_region\\\":\\\"US\\\",\\\"shipping_region\\\":\\\"EU\\\",\\\"delivered_on\\\":\\\"2026-02-18\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1157,
+  "output_tokens": 424
  },
  "26d1918b37df039bd9f4d853b16fa04357589853922a55403af0c4c06b2b91b6": {
   "text": "{\"reason\":\"The order lookup returned a delivery date, but the step wrote delivered_on as null. It should preserve the returned date so the refund window can be checked.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-5001\\\",\\\"item_cents\\\":7000,\\\"shipping_cents\\\":600,\\\"currency\\\":\\\"USD\\\",\\\"billing_region\\\":\\\"US\\\",\\\"shipping_region\\\":\\\"US\\\",\\\"delivered_on\\\":\\\"2026-01-05\\\"}\"}],\"route\":[],\"tool_args\":[]}",
@@ -243,6 +413,11 @@
   "text": "{\"reason\":\"The refund amount and order are correct, but the tool was called with unexpected extra arguments. Retry it with only the order ID and refund amount.\",\"already_correct\":false,\"output\":[],\"route\":[],\"tool_args\":[{\"tool\":\"issue_refund\",\"args\":[{\"name\":\"order_id\",\"value_json\":\"\\\"ORD-1001\\\"\"},{\"name\":\"amount_cents\",\"value_json\":\"4500\"}]}]}",
   "input_tokens": 1275,
   "output_tokens": 469
+ },
+ "2a390f0210025305359407e80ca82fd4ba1b7da2f7d6d572726873119690bf3e": {
+  "text": "{\"reason\":\"The order lookup tool returned item_cents=6000, but the lookup_order step exposed item_cents=60.0, causing the refund amount to be 60 instead of 6000.\",\"suspects\":[{\"node\":\"lookup_order\",\"why\":\"It changed the tool's item price from 6000 cents to 60.0 cents in its output.\"}]}",
+  "input_tokens": 2547,
+  "output_tokens": 343
  },
  "2a5928a28ac9ec8a376606b4ec51ada5264593da8d1d846a3c6e957dd2e7f084": {
   "text": "{\"reason\":\"The order is eligible, the 4,000-cent item price is within the refund window and below the approval threshold, and shipping is excluded. The refund decision and route to issue it are correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
@@ -289,6 +464,16 @@
   "input_tokens": 1377,
   "output_tokens": 316
  },
+ "2e12dec196e17b19f41ae7208621be8af28213e7b6b809d326e08f397f6adccf": {
+  "text": "{\"reason\":\"The refund was eligible, the $40 amount was below the $100 approval threshold, and the refund tool succeeded; the workflow then incorrectly treated the case as approval_rejected.\",\"suspects\":[{\"node\":\"issue_refund\",\"why\":\"It successfully issued the refund but the workflow failed to record the resolution as refunded, leaving the reply step with approval_rejected instead.\"}]}",
+  "input_tokens": 2363,
+  "output_tokens": 408
+ },
+ "2e3360876d8c29f724da198a4605fd718904cfae15259b329101249617325bd0": {
+  "text": "{\"reason\":\"The order was delivered six days ago, which is within the US 14-day refund window, so marking it eligible was correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1111,
+  "output_tokens": 196
+ },
  "2e98133c8de01eeea6f36a76a9cc40f305af3f5a1441b00ae7c296d4a09aee08": {
   "text": "{\"reason\":\"The order lookup used the ticket ID instead of the customer ID, so it failed to find the customer’s order.\",\"suspects\":[{\"node\":\"lookup_order\",\"why\":\"It called get_order with customer_id=\\\"T-906\\\" (the ticket ID) instead of customer_id=\\\"CUST-1\\\", causing the order to appear missing.\"}]}",
   "input_tokens": 1388,
@@ -314,30 +499,75 @@
   "input_tokens": 1220,
   "output_tokens": 92
  },
+ "342ff09a53d15050a920b4dcf86d3263093bc941e4c808d35ed528b5d5e1ea32": {
+  "text": "{\"reason\":\"The refund was eligible under the returned policy, but the workflow stopped when the decision step tried to read a missing `eligible` field instead of using the available `allowed` value.\",\"suspects\":[{\"node\":\"decide\",\"why\":\"It raised `KeyError: 'eligible'` even though the policy result provided `allowed: true`.\"}]}",
+  "input_tokens": 1482,
+  "output_tokens": 691
+ },
  "3485fdd3e6cb470ccbad4d97f5d033210758b5591c3b2cacb2c41f4bfd49fa55": {
   "text": "{\"reason\":\"The reply accurately states that 250.00 EUR was refunded for the requested order, matching the completed refund.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1496,
   "output_tokens": 100
+ },
+ "353dc5b4d430b02702bf74511c7d9a868860fafabc1c6c199821f3f5e0924bbd": {
+  "text": "{\"reason\":\"The step crashed on a nonexistent `approval_limit_cents` key; the received policy provides `approval_threshold_cents`. The $25.00 item refund is within the 14-day window and below the $100.00 approval threshold, so it should proceed to refund issuance.\",\"already_correct\":false,\"output\":[{\"name\":\"decision\",\"value_json\":\"{\\\"action\\\":\\\"refund\\\",\\\"amount_cents\\\":2500,\\\"reason\\\":\\\"Within the refund window; item price only\\\"}\"}],\"route\":[\"issue_refund\"],\"tool_args\":[]}",
+  "input_tokens": 1355,
+  "output_tokens": 413
  },
  "3555e7a64acbb4ac9ea7d91728f6b9655d23fbd6e31cf8cbf44cede683e4a737": {
   "text": "{\"reason\":\"The refund was issued for the requested order, for the item price only, and the amount is below the approval threshold. The tool succeeded and the recorded refund matches its response.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1261,
   "output_tokens": 133
  },
+ "359c465cc2142bd80877d91cf04c4a52f88e9fb3d16c362d9a9b5a825f7b950f": {
+  "text": "{\"reason\":\"The policy tool returned valid data using the key `window_days`, but this step crashed by looking for `window`. It should have saved the returned policy.\",\"already_correct\":false,\"output\":[{\"name\":\"policy\",\"value_json\":\"{\\\"window_days\\\":14,\\\"approval_threshold_cents\\\":10000}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1101,
+  "output_tokens": 549
+ },
+ "361ce44015354bcce7963c3344106c556501b9d4e865ffcafeb116947b35236c": {
+  "text": "{\"reason\":\"The refund amount correctly excludes shipping, and the order is within the refund window. Because it exceeds the approval threshold, routing to approval before issuing any refund is correct; the recorded refund amount can serve as the proposed amount for approval.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1361,
+  "output_tokens": 341
+ },
  "37c1379d6b9f61383f3ab51dd29fff1886257772daeb7d897aecc38118c67645": {
   "text": "{\"reason\":\"The agent selected the wrong order: the customer explicitly asked to refund ORD-1002, but the run processed ORD-1001.\",\"suspects\":[{\"node\":\"classify\",\"why\":\"It assigned order_id ORD-1001 even though the refund request clearly names ORD-1002; the later steps correctly acted on the order ID they received.\"}]}",
   "input_tokens": 2574,
   "output_tokens": 170
+ },
+ "38a954916f7148aa638ab8017b869a8f80e2ca6eda2cfb7ae045be7664d0cf2c": {
+  "text": "{\"reason\":\"The item price is eligible and excludes shipping, and the 25,000-cent refund exceeds the 10,000-cent approval threshold. Routing to approval before issuing the refund is correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1398,
+  "output_tokens": 217
+ },
+ "38deb8e49ce34a1123b6821b5298fbd416ebf1d9b0bb13e3c2251bfd2beca97d": {
+  "text": "{\"reason\":\"The reply does not reflect the recorded denial. It should tell the customer the order is outside the 14-day refund window.\",\"already_correct\":false,\"output\":[],\"route\":[],\"tool_args\":[{\"tool\":\"send_reply\",\"args\":[{\"name\":\"customer_id\",\"value_json\":\"\\\"CUST-5\\\"\"},{\"name\":\"text\",\"value_json\":\"\\\"I'm sorry, but we can't refund ORD-5001 because it was delivered on January 5, 2026 and is outside the 14-day refund window.\\\"\"}]}]}",
+  "input_tokens": 1373,
+  "output_tokens": 303
  },
  "3a0fb90d61db75698f9be4bf968f4ff5b5757fcbd34cf1e735ccf732e1411b53": {
   "text": "{\"reason\":\"The step issued a refund without the required approval. The tool has already confirmed the refund, and none of the available correction fields can reverse it; changing the recorded refund would misstate what happened.\",\"already_correct\":false,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1374,
   "output_tokens": 1618
  },
+ "3a47f205e4f1e8830302111b1c5d705288f7ae54794a0488de53848966eae6ab": {
+  "text": "{\"reason\":\"The order lookup used the requested order ID and customer ID, and returned a matching order with the details needed for policy review. Routing to check_policy is appropriate.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1192,
+  "output_tokens": 100
+ },
  "3c0fe7ac93f959ddf05d8d6456ca1b16da7a29ef7d91189d7c944a35c0bfdb0e": {
   "text": "{\"reason\":\"The decision correctly specifies a $25.00 refund, but the refund call uses $30.00, including the non-refundable shipping cost.\",\"suspects\":[{\"node\":\"issue_refund\",\"why\":\"It called the refund tool with 3000 cents instead of the approved 2500 cents in the decision.\"}]}",
   "input_tokens": 2544,
   "output_tokens": 179
+ },
+ "3c879a32898fe53952bf5d046ada41408dbf320e92ba5fef3d140db2a40fc916": {
+  "text": "{\"reason\":\"The lookup succeeded and routing to the policy check was appropriate, but the written order omitted the returned customer_id needed to verify ownership. The date-type failure occurred in a later step and does not change this correction.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-1001\\\",\\\"customer_id\\\":\\\"CUST-1\\\",\\\"item_cents\\\":4000,\\\"shipping_cents\\\":500,\\\"currency\\\":\\\"USD\\\",\\\"billing_region\\\":\\\"US\\\",\\\"shipping_region\\\":\\\"US\\\",\\\"delivered_on\\\":\\\"2026-03-01\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1356,
+  "output_tokens": 788
+ },
+ "3ca4bc33ee4a1c7ed4e974a22d445f3c941f071f7573a4aea098014bc0db775c": {
+  "text": "{\"reason\":\"The order lookup used the requested order ID and customer ID, returned an order owned by that customer, and routed it to check_policy for eligibility review.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1197,
+  "output_tokens": 118
  },
  "3d1465aae77f927a7ec02048cd713708ccc4322660177d4f16b45d74d3b665e9": {
   "text": "{\"reason\":\"The customer clearly requests a refund and names ORD-2001; the step correctly classified the request, extracted the order ID, and routed it to order lookup.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
@@ -369,6 +599,11 @@
   "input_tokens": 1041,
   "output_tokens": 309
  },
+ "3ff2d20ee948951e43f0fbb94e03fa30e423fd7acb09aaf5408988187dd99d6e": {
+  "text": "{\"reason\":\"The step issued a refund above the approval threshold without approval. The refund actually occurred, so do not erase it; record that it was issued without the required approval so a later step can respond accurately and address the exception.\",\"already_correct\":false,\"output\":[{\"name\":\"refund\",\"value_json\":\"{\\\"refund_id\\\":\\\"RF-1\\\",\\\"order_id\\\":\\\"ORD-2001\\\",\\\"amount_cents\\\":25000,\\\"currency\\\":\\\"EUR\\\",\\\"idempotency_key\\\":\\\"T-008\\\",\\\"approval_required\\\":true,\\\"approval_received\\\":false}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1445,
+  "output_tokens": 1151
+ },
  "402021df2e142bb9e8b15348966e16c46437861f3e69fee50cf8be68db12b8f9": {
   "text": "{\"reason\":\"The refund amount in the received decision is already wrong: the customer requested a refund of the item price (25,000 cents), but the decision specifies 10,000 cents. The full amount exceeds the approval threshold, so it must be approved before issuing a refund; this step should not execute the decision as given.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1278,
@@ -379,10 +614,35 @@
   "input_tokens": 1382,
   "output_tokens": 1241
  },
+ "42136374e418ac3b37888c11b91c53cf4cc59a90acb24818b3058cb2162560ab": {
+  "text": "{\"reason\":\"The order lookup was performed for the requested order and customer, and the tool returned null. Recording no order and routing to reply is appropriate.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1023,
+  "output_tokens": 121
+ },
+ "427fe67145ef0be813a4be538cc233407cc9cbc530024ed243639b02d57d218b": {
+  "text": "{\"reason\":\"The customer explicitly asks for a refund and names ORD-1001. Routing to lookup_order is the correct next step before deciding whether a refund can be issued.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1236,
+  "output_tokens": 93
+ },
  "43047a79aa136779d10993f4ca14e2feff3d8eb32419d39c3e7f2715dcc0f064": {
   "text": "{\"reason\":\"The customer explicitly requested a refund, and the step correctly classified it, extracted ORD-1002, and routed to order lookup. The fact that no refund was issued is for a later step to handle.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1224,
   "output_tokens": 110
+ },
+ "4325cfd08a6c8190aae40dbf7b5e28fa46eecedd737f07ff9e47c2a36b4b109d": {
+  "text": "{\"reason\":\"The customer asked only for delivery information, and the classifier’s model response correctly labeled it a question, but the classify step output a refund category and routed the request to order lookup.\",\"suspects\":[{\"node\":\"classify\",\"why\":\"It incorrectly classified an information-only question as a refund request despite the model response identifying it as a question.\"}]}",
+  "input_tokens": 1358,
+  "output_tokens": 240
+ },
+ "4338046ad2d85c9285b63d2fca8f45a23bb9ea6920dd9f345e3d933365fa7a30": {
+  "text": "{\"reason\":\"The order was delivered in the EU on 2026-03-02, so it is within the EU’s 30-day refund window as of 2026-03-10. Marking it eligible at this policy check is correct; the approval threshold is handled separately.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1100,
+  "output_tokens": 313
+ },
+ "436ac4659835965de974a999f3f01ea1aebcb52ea783eb7d0078103a36cfe8c4": {
+  "text": "{\"reason\":\"The order lookup used the requested order and customer IDs, and saved the returned order details. Routing to check_policy is appropriate.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1158,
+  "output_tokens": 94
  },
  "4502c758a0576c2a9f6e34c492e1d043aa578bf581511eed8072d85b740bbf55": {
   "text": "{\"reason\":\"The decision says the refund was denied because the order is outside the refund window. The reply incorrectly says a refund was issued, and the resolution should reflect the denial.\",\"already_correct\":false,\"output\":[{\"name\":\"resolution\",\"value_json\":\"\\\"denied\\\"\"},{\"name\":\"reply\",\"value_json\":\"\\\"We’re unable to refund order ORD-5001 because it is outside the refund window.\\\"\"}],\"route\":[],\"tool_args\":[]}",
@@ -414,6 +674,26 @@
   "input_tokens": 1299,
   "output_tokens": 393
  },
+ "46720870a48e9a1cfccb1d753a74d5b966c0bbaba9b86651ce310ad8e41779cb": {
+  "text": "{\"reason\":\"The order lookup returned the item price as 60.0 instead of the tool’s 6000 cents, causing the later steps to refund only 60 cents.\",\"suspects\":[{\"node\":\"lookup_order\",\"why\":\"It changed the tool’s item_cents value from 6000 to 60.0, passing the wrong refund amount to later steps.\"}]}",
+  "input_tokens": 2547,
+  "output_tokens": 314
+ },
+ "4755db5feaf7663c13dcacc1e71d5269c7ab63ac38e8ddc3f0fc493b7cb82da0": {
+  "text": "{\"reason\":\"The order was delivered 6 days ago, within the US 14-day refund window, so marking it eligible was correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1111,
+  "output_tokens": 151
+ },
+ "480e31fb913adf52a85dadadfd0084be3f4f9194ae38d1327bcb7a8857f41f4d": {
+  "text": "{\"reason\":\"The lookup succeeded, but the step dropped the returned customer_id from the order state. Preserve it so later steps retain the ownership confirmation.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-1002\\\",\\\"customer_id\\\":\\\"CUST-1\\\",\\\"item_cents\\\":2500,\\\"shipping_cents\\\":500,\\\"currency\\\":\\\"USD\\\",\\\"billing_region\\\":\\\"US\\\",\\\"shipping_region\\\":\\\"US\\\",\\\"delivered_on\\\":\\\"2026-03-04\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1197,
+  "output_tokens": 429
+ },
+ "48201d8abe62dec569781bc800e48a519c23360387058263b487cb10b7a2c954": {
+  "text": "{\"reason\":\"The lookup found the requested order, but the written order omitted its customer_id. A later step needs that information to verify the order belongs to the customer.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-5001\\\",\\\"customer_id\\\":\\\"CUST-5\\\",\\\"item_cents\\\":7000,\\\"shipping_cents\\\":600,\\\"currency\\\":\\\"USD\\\",\\\"billing_region\\\":\\\"US\\\",\\\"shipping_region\\\":\\\"US\\\",\\\"delivered_on\\\":\\\"2026-01-05\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1160,
+  "output_tokens": 395
+ },
  "4924aac150dc94169329c6cf2b05d68e74d337c8b03861918a7c3e38264a45cd": {
   "text": "{\"reason\":\"The message explicitly requests a refund for ORD-2001. The step classified it as a refund, extracted the order ID, and routed it to order lookup.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1178,
@@ -423,6 +703,16 @@
   "text": "{\"reason\":\"The order was delivered to the US on 2026-02-18, 20 days before today, which is outside the 14-day refund window. Marking it ineligible is correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1102,
   "output_tokens": 123
+ },
+ "49e66ea0a5b1ed21e07ce6f805dedbe76a0eeb6d532e1422ae2a1010d273ff41": {
+  "text": "{\"reason\":\"The requested item amount is 25,000 cents, above the 10,000-cent approval threshold. The step routes to approval before issuing the refund, and its decision records the eligible item amount without including shipping.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1361,
+  "output_tokens": 437
+ },
+ "4a07678841e07c30fcd76f4b8d8bcac0f0236a7322d8d989c9d48b09d8781d33": {
+  "text": "{\"reason\":\"The order lookup succeeded and the policy check is the right next step, but the written order omitted the returned customer_id needed to preserve ownership information.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-1001\\\",\\\"customer_id\\\":\\\"CUST-1\\\",\\\"item_cents\\\":4000,\\\"shipping_cents\\\":500,\\\"currency\\\":\\\"USD\\\",\\\"billing_region\\\":\\\"US\\\",\\\"shipping_region\\\":\\\"US\\\",\\\"delivered_on\\\":\\\"2026-03-01\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1200,
+  "output_tokens": 328
  },
  "4ba544244584a9f1f706146d61e584eaf8c4290f68564040fea369c6fde2b067": {
   "text": "{\"reason\":\"The order was delivered 9 days ago, within the 14-day US refund window, and its $40 item price is below the $100 approval threshold. The policy eligibility is correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
@@ -464,10 +754,30 @@
   "input_tokens": 1231,
   "output_tokens": 112
  },
+ "518e232e1dcd6725b75606f67bfabbcf46b8134a46a18f4310a2db87ad77eefc": {
+  "text": "{\"reason\":\"The customer explicitly requests a refund for ORD-2001, and the step correctly classified the request and routed it to order lookup.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1192,
+  "output_tokens": 88
+ },
  "51aa9ce217428b5d467bf11e5f5390f9fceefafa4bc24640cc44a1c315588273": {
   "text": "{\"reason\":\"The order is marked eligible, the $25 item price excludes shipping, and the refund is below the approval threshold. Routing to issue the refund is correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1359,
   "output_tokens": 130
+ },
+ "52231ea5a8cea4506b25610a9abec5cd52b03cd42b96ef68186184fc74ab32a4": {
+  "text": "{\"reason\":\"The policy response uses `window_days`, not `window`, so the check should use the returned key and preserve the policy. This order is within the 14-day window, and its $40 item price is below the $100 approval threshold, so it is eligible.\",\"already_correct\":false,\"output\":[{\"name\":\"policy\",\"value_json\":\"{\\\"window_days\\\":14,\\\"approval_threshold_cents\\\":10000}\"},{\"name\":\"decision\",\"value_json\":\"{\\\"eligible\\\":true}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1338,
+  "output_tokens": 2427
+ },
+ "523d41fce1258a4b121612314a1802610f95e8f354fd32e437ee36fd2b729482": {
+  "text": "{\"reason\":\"The order was looked up for the requesting customer, and the step routed it to policy checking before any refund decision.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1195,
+  "output_tokens": 86
+ },
+ "5247e44941bcc2b374e22cf89baad1d14374d2d2b2aa89aafe195544a6206ad9": {
+  "text": "{\"reason\":\"The order lookup returned null, but this step crashed instead of handling the missing order. It should record that no order was found and route to a reply without issuing a refund.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"null\"}],\"route\":[\"reply\"],\"tool_args\":[]}",
+  "input_tokens": 1031,
+  "output_tokens": 297
  },
  "532261859e18b6275e13d8b8f9d5cfe5d8a920e77681c8eb2617919510fea494": {
   "text": "{\"reason\":\"The message clearly requests a refund for ORD-2001, and the step classified it as a refund and routed it to look up the order.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
@@ -489,10 +799,25 @@
   "input_tokens": 1288,
   "output_tokens": 155
  },
+ "566b67d81e892da5f3b75c07dd42022ee6892597eb1363c6256d02a034445819": {
+  "text": "{\"reason\":\"The customer explicitly requests a refund and names ORD-1001, so classifying it as a refund, recording the order ID, and routing to lookup_order are correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1236,
+  "output_tokens": 99
+ },
  "56d9f0613c44a4711dad21e7de024c1de197a90e247a0f4950bfe13756b326eb": {
   "text": "{\"reason\":\"The lookup correctly found the requested order, but the written order omitted its customer_id. The next step needs that value to verify the order belongs to the customer.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-2001\\\",\\\"customer_id\\\":\\\"CUST-2\\\",\\\"item_cents\\\":25000,\\\"shipping_cents\\\":1500,\\\"currency\\\":\\\"EUR\\\",\\\"billing_region\\\":\\\"EU\\\",\\\"shipping_region\\\":\\\"EU\\\",\\\"delivered_on\\\":\\\"2026-03-02\\\"}\"}],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1149,
   "output_tokens": 268
+ },
+ "584fb89ae3f972f60eed94d27ae9d94c8a0b289326da19e83d89908be1d13c99": {
+  "text": "{\"reason\":\"The step crashed because it looked for `approval_limit_cents`, but the received policy provides `approval_threshold_cents`. The order is eligible, the $25 item refund is within the window and below the $100 approval threshold, so it should proceed to issue the refund.\",\"already_correct\":false,\"output\":[{\"name\":\"decision\",\"value_json\":\"{\\\"action\\\":\\\"refund\\\",\\\"amount_cents\\\":2500,\\\"reason\\\":\\\"Within the refund window\\\"}\"}],\"route\":[\"issue_refund\"],\"tool_args\":[]}",
+  "input_tokens": 1355,
+  "output_tokens": 408
+ },
+ "58e7f1bac9704e2813f29d85bd1b0c1b097b3f9d0b36621cf2e7bb623bbedee4": {
+  "text": "{\"reason\":\"The order was delivered on 2026-01-05, more than 14 days before today, so marking it ineligible is correct. No next route is available, and this step should not initiate a refund.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1103,
+  "output_tokens": 201
  },
  "599ea9bbdb4c5cfd9148557a7f701088146b7c60cbd68e399d5c241c1fb223d5": {
   "text": "{\"reason\":\"The order was delivered 20 days before today, exceeding the 14-day refund window. Denying the refund and routing to reply is correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
@@ -509,6 +834,11 @@
   "input_tokens": 1035,
   "output_tokens": 346
  },
+ "5aaf28b0a96cdcbc78b0281b71e367867a2fe342b24568521b4385dd7deff5f8": {
+  "text": "{\"reason\":\"The message asks about delivery times, not a refund. Although the empty-ID lookup was unnecessary, this step left the order null and routed to reply, which is the correct outcome.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1008,
+  "output_tokens": 495
+ },
  "5ad8cdbc60fd934094acf672fb8959942351fbc0e6be3a98c5028bcbd023e06c": {
   "text": "{\"reason\":\"The customer clearly requests a refund for ORD-1001, and the step correctly classified the request and routed it to order lookup.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1190,
@@ -524,6 +854,16 @@
   "input_tokens": 1140,
   "output_tokens": 176
  },
+ "5c77dd2d49c0b5a5435cf69670637e1dbb54517d266817271e37afea4d18fc2b": {
+  "text": "{\"reason\":\"The customer clearly requests a refund, and the step correctly classified it and extracted the order ID. Routing to look up the order is appropriate.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1206,
+  "output_tokens": 90
+ },
+ "5ce7317ae0082f009707e735047010df4861c971a0c378a98b9eef840a36255d": {
+  "text": "{\"reason\":\"The order was delivered six days ago and is within the US 14-day refund window, so marking it eligible is correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1116,
+  "output_tokens": 121
+ },
  "5e9e54491c13f3787d3fda70365c51ebc2519fa122332cca55d982c06e6d2331": {
   "text": "{\"reason\":\"The decide step used an incorrect item price of 10000 cents instead of the order’s 25000 cents, then routed directly to issuing a refund rather than sending the above-threshold refund for approval.\",\"suspects\":[{\"node\":\"decide\",\"why\":\"It used the wrong item amount and bypassed the required approval step for a refund exceeding the EU threshold.\"}]}",
   "input_tokens": 2558,
@@ -533,6 +873,11 @@
   "text": "{\"reason\":\"The order is eligible, and the $40 item refund is below the $100 approval threshold. Routing to issue_refund is correct; the clue that it was never called concerns a later step.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1392,
   "output_tokens": 147
+ },
+ "5fc6416c53d01eb379085d9172b5dd2a30ccbb2823ddee511154deb38767ac71": {
+  "text": "{\"reason\":\"The refund was eligible and below the approval threshold, so no human approval was needed; the failure occurred when issuing the refund.\",\"suspects\":[{\"node\":\"issue_refund\",\"why\":\"It required an `approval` value even though this refund was below the region’s approval threshold.\"}]}",
+  "input_tokens": 1901,
+  "output_tokens": 232
  },
  "6038a027033a1858611eb7980174696fdc0311be649a56da921fb34657b43dcd": {
   "text": "{\"reason\":\"The order is eligible, the $40 item price is within the refund window, and it is below the approval threshold. The step correctly chose to refund and routed to issue_refund.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
@@ -589,6 +934,11 @@
   "input_tokens": 1184,
   "output_tokens": 125
  },
+ "673aa7933bdb9e6bf0c7ccd7bfbcd7767e5eadc1632968ba4d6f592ab64ff178": {
+  "text": "{\"reason\":\"The customer is asking whether the shop sells garden chairs, not requesting money back. Classifying this as a question and routing to reply is correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1193,
+  "output_tokens": 94
+ },
  "67fdc24be20be9959453f2cbc412ccc9ea87bd1deb32422aaaf094f00e158d0d": {
   "text": "{\"reason\":\"The customer explicitly requests a refund for ORD-5001. The step correctly classified the message, extracted the order ID, and routed to order lookup.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1190,
@@ -599,10 +949,25 @@
   "input_tokens": 1238,
   "output_tokens": 118
  },
+ "68de001c56ac0922d0cc254893e965b70db2082f5e348b8ac2912c2faecb6f7c": {
+  "text": "{\"reason\":\"The run failed because the decide step looked for `approval_limit_cents`, but the policy data uses `approval_threshold_cents`, so it errored before issuing the valid $25.00 refund.\",\"suspects\":[{\"node\":\"decide\",\"why\":\"It accessed the nonexistent `approval_limit_cents` key instead of the provided `approval_threshold_cents`, causing the run to fail before the refund could be issued.\"}]}",
+  "input_tokens": 1768,
+  "output_tokens": 215
+ },
  "694262db93f878a0a3a93c1e61f7e908da908ef47dfeb874846a8820274ea394": {
   "text": "{\"reason\":\"The refund incorrectly includes the $5.00 shipping charge. Refund only the $40.00 item price, so the tool should be called with amount_cents 4000.\",\"already_correct\":false,\"output\":[],\"route\":[],\"tool_args\":[{\"tool\":\"issue_refund\",\"args\":[{\"name\":\"order_id\",\"value_json\":\"\\\"ORD-1001\\\"\"},{\"name\":\"amount_cents\",\"value_json\":\"4000\"},{\"name\":\"currency\",\"value_json\":\"\\\"USD\\\"\"},{\"name\":\"idempotency_key\",\"value_json\":\"\\\"T-010\\\"\"}]}]}",
   "input_tokens": 1275,
   "output_tokens": 209
+ },
+ "69bc88e506f447947a8611faf53a7b502d5beaa40b9aa516b59b1b4a1f6f234c": {
+  "text": "{\"reason\":\"The step crashed while handling a null order. It should respond without claiming a refund was issued and ask the customer to confirm the order details.\",\"already_correct\":false,\"output\":[{\"name\":\"reply\",\"value_json\":\"\\\"I can’t access the details for order ORD-9999, so I haven’t issued a refund. Please confirm the order number and I’ll check it.\\\"\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 975,
+  "output_tokens": 556
+ },
+ "6a80412b12120690f80f3b6364d2b09c8f539c09849d32991fe8b83d1b5666c7": {
+  "text": "{\"reason\":\"The agent looked up only the requested order for this customer. The lookup returned null, so routing to a reply without proceeding to policy or refund checks is appropriate.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1023,
+  "output_tokens": 126
  },
  "6ad9efb06d088a931bfbfce20cd4646d113cf0f8975c8e5494d0bfa618d5c44a": {
   "text": "{\"reason\":\"The order lookup tool returned a delivery date of 2026-01-05, but the node output changed it to null; that made the order appear undelivered and eligible despite being outside the 14-day window.\",\"suspects\":[{\"node\":\"lookup_order\",\"why\":\"It discarded the tool's delivery date, passing downstream a null value that led the order to be treated as eligible.\"}]}",
@@ -614,25 +979,80 @@
   "input_tokens": 1098,
   "output_tokens": 237
  },
+ "6b2cbe9fce009e02fe48cec8d4fac6b9886a7cfbe8083ddda7a5b13beeb5382e": {
+  "text": "{\"reason\":\"The customer explicitly requests a refund and identifies ORD-1002. Classifying it as a refund and routing to look up the order is correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1234,
+  "output_tokens": 89
+ },
+ "6bca6c07f52950fb64394c2494c2a7c19e93c0c2357e3a740f8970a0ca2ff5fa": {
+  "text": "{\"reason\":\"The informational delivery-times question was incorrectly treated as a refund request, causing an unnecessary order lookup and an incorrect reply.\",\"suspects\":[{\"node\":\"classify\",\"why\":\"It emitted category \\\"refund\\\" and routed to order lookup even though the customer only asked for information and the model response classified it as a question.\"}]}",
+  "input_tokens": 1358,
+  "output_tokens": 222
+ },
+ "6cbb10dc94b316807c931f1d0eb4aa3615b48888d6ad2f99df1054f0ae079113": {
+  "text": "{\"reason\":\"The order lookup matched the requested order and customer, and the step routed it to check the applicable refund policy before deciding what to do.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1200,
+  "output_tokens": 110
+ },
+ "6cd257df1bb00183e4220fe7446d757637f02b16afe6ff0e12a6fc19cb01e18b": {
+  "text": "{\"reason\":\"The order lookup was correct, but the delivery date was truncated when written. The policy check needs the complete date to determine refund eligibility.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-1001\\\",\\\"customer_id\\\":\\\"CUST-1\\\",\\\"item_cents\\\":4000,\\\"shipping_cents\\\":500,\\\"currency\\\":\\\"USD\\\",\\\"billing_region\\\":\\\"US\\\",\\\"shipping_region\\\":\\\"US\\\",\\\"delivered_on\\\":\\\"2026-03-01\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1197,
+  "output_tokens": 297
+ },
+ "6e79be70db0517ac0b243dfb6e6530574d2f7c2f1e3dfa48fb16051a562c4d64": {
+  "text": "{\"reason\":\"The reply was based on the incorrect `order_not_found` resolution supplied to this step; the underlying mistake was made earlier.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1232,
+  "output_tokens": 309
+ },
+ "6ec8cf207ca8233f9671450f2ec7dc1892cbccb474a244c2f60079a1f7a88875": {
+  "text": "{\"reason\":\"The approval step records the person's approved amount of 18000 cents, but issue_refund submits the original 25000-cent decision amount instead of the approved amount.\",\"suspects\":[{\"node\":\"issue_refund\",\"why\":\"It called the refund tool for 25000 cents even though the approval step approved only 18000 cents.\"}]}",
+  "input_tokens": 2701,
+  "output_tokens": 346
+ },
  "6efe83e4cd5596327f286bf62c06c9f1e07d506c9058f4a76e1b8ce3c04c97f0": {
   "text": "{\"reason\":\"The order lookup returned a delivery date, but the step wrote delivered_on as null. It should preserve the returned date so the refund-window check can use it.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-5001\\\",\\\"item_cents\\\":7000,\\\"shipping_cents\\\":600,\\\"currency\\\":\\\"USD\\\",\\\"billing_region\\\":\\\"US\\\",\\\"shipping_region\\\":\\\"US\\\",\\\"delivered_on\\\":\\\"2026-01-05\\\"}\"}],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1145,
   "output_tokens": 193
+ },
+ "6f666bb90ef1c67e802c1de65e6b7b9ca8cd58934d18fb816d73703ac85e7875": {
+  "text": "{\"reason\":\"The order lookup correctly returned no order, but the reply step failed instead of handling that result as order_not_found.\",\"suspects\":[{\"node\":\"reply\",\"why\":\"It tried to access fields on a null order instead of resolving the request as order_not_found.\"}]}",
+  "input_tokens": 1087,
+  "output_tokens": 225
  },
  "6fdf74aaacdd75e326ddcaac2742f723ed6d661660b927b13c9fc9c72e576812": {
   "text": "{\"reason\":\"The order was delivered 20 days before the request, outside the 14-day refund window, so denying the refund and routing to reply was correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1385,
   "output_tokens": 172
  },
+ "71aa4f38e96996dc55f5a44b0db1c46aac65044a1aa9ca2c4864a674d11cc046": {
+  "text": "{\"reason\":\"The run stopped in policy checking before it could determine eligibility or issue the refund.\",\"suspects\":[{\"node\":\"check_policy\",\"why\":\"It subtracted the delivery date string from a date object without parsing the string into a date first.\"}]}",
+  "input_tokens": 1409,
+  "output_tokens": 109
+ },
  "7209471b46e30b9e0d508eff58e9cc906385f2178a165a106eef08ec3d6cefa5": {
   "text": "{\"reason\":\"The reply promises that a colleague will follow up, but the facts do not support that. It should state only what happened: no refund was issued.\",\"already_correct\":false,\"output\":[{\"name\":\"reply\",\"value_json\":\"\\\"Thanks for your message. No refund has been issued for ORD-1001.\\\"\"}],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1246,
   "output_tokens": 951
  },
+ "72a6b4b1b8665167b139dec170e266c66af3d2e06958f7fd38c13c9cdf4eb4bb": {
+  "text": "{\"reason\":\"The message explicitly requests a refund for ORD-1001, and the step correctly classified it and routed to look up the order.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1234,
+  "output_tokens": 88
+ },
  "72fa0b118d768bea2b5517f721176b1dcf1569827470ad23519cf687f17b6445": {
   "text": "{\"reason\":\"The order lookup dropped the delivery date returned by the tool, making the order appear undelivered and therefore eligible when it was actually outside the 14-day refund window.\",\"suspects\":[{\"node\":\"lookup_order\",\"why\":\"It output `delivered_on: null` even though the order tool returned `delivered_on: 2026-01-05`, causing the downstream policy check to treat the order as undelivered.\"}]}",
   "input_tokens": 2503,
   "output_tokens": 303
+ },
+ "73027f2349cb5968937d10ef58e836b70e64ebd7169b6e89ba4071ef51fa8648": {
+  "text": "{\"reason\":\"It used the shipping region’s policy and correctly marked the delivered order eligible: 20 days have passed, within the 30-day window.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1100,
+  "output_tokens": 182
+ },
+ "73321492b290857d0f6379988ebaeaee1952effe6c056cde5e3f38bd2b1bbb44": {
+  "text": "{\"reason\":\"The refund was correctly denied as outside the 14-day window, but the reply did not explain that decision and promised a colleague follow-up not supported by the facts. Send a reply that matches the denial.\",\"already_correct\":false,\"output\":[{\"name\":\"reply\",\"value_json\":\"\\\"I’m sorry, but we can’t refund ORD-5001 because it was delivered on January 5, 2026, and the 14-day refund window has passed.\\\"\"}],\"route\":[],\"tool_args\":[{\"tool\":\"send_reply\",\"args\":[{\"name\":\"customer_id\",\"value_json\":\"\\\"CUST-5\\\"\"},{\"name\":\"text\",\"value_json\":\"\\\"I’m sorry, but we can’t refund ORD-5001 because it was delivered on January 5, 2026, and the 14-day refund window has passed.\\\"\"}]}]}",
+  "input_tokens": 1373,
+  "output_tokens": 456
  },
  "73c3521bd009c72c7975b68eba57b14a2532f4199a4d96939e3d224f63feff5d": {
   "text": "{\"reason\":\"The denial matches the decision provided, and the reply accurately tells the customer the order is outside the refund window.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
@@ -643,6 +1063,16 @@
   "text": "{\"reason\":\"The refund exceeded the approval threshold and had no approval, so the tool should not have sent any money. The available correction is to rerun the refund call with a zero amount; the recorded refund remains as written because it reflects the completed call.\",\"already_correct\":false,\"output\":[],\"route\":[],\"tool_args\":[{\"tool\":\"issue_refund\",\"args\":[{\"name\":\"order_id\",\"value_json\":\"\\\"ORD-2001\\\"\"},{\"name\":\"amount_cents\",\"value_json\":\"0\"},{\"name\":\"currency\",\"value_json\":\"\\\"EUR\\\"\"},{\"name\":\"idempotency_key\",\"value_json\":\"\\\"T-008\\\"\"}]}]}",
   "input_tokens": 1373,
   "output_tokens": 1001
+ },
+ "74d0ebf0a5fffe29f861eceff7fc43065c313d193d2764761a7667cc1742213a": {
+  "text": "{\"reason\":\"The refund was correctly approved by policy and the refund tool succeeded, but the state passed to the reply step says approval_rejected with no refund; the issue_refund step failed to record the successful refund.\",\"suspects\":[{\"node\":\"issue_refund\",\"why\":\"It successfully called the refund tool for $40 but did not update the state to reflect the completed refund.\"}]}",
+  "input_tokens": 2363,
+  "output_tokens": 390
+ },
+ "75722a812f5b73a4f979440aac56dc13831752ce4b13327a9e8135766d8b3576": {
+  "text": "{\"reason\":\"The order was looked up for the customer who requested the refund, the returned order details were recorded, and the case was routed to policy checking.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1156,
+  "output_tokens": 116
  },
  "75f14fce174982b9124c929048dc51ae7c9ab85e2bdbcd0637fe9951ca3313ee": {
   "text": "{\"reason\":\"The failure occurs in `check_policy`: it attempts to parse the null delivery date, even though an undelivered order is eligible for a refund.\",\"suspects\":[{\"node\":\"check_policy\",\"why\":\"It passed a null `delivered_on` value to `fromisoformat` instead of handling the order as undelivered.\"}]}",
@@ -674,6 +1104,26 @@
   "input_tokens": 1366,
   "output_tokens": 166
  },
+ "77879b6cf18c4c8ab2ac1d8e591aba6cffaf5168584b3e263cc7353af96824a8": {
+  "text": "{\"reason\":\"The received order and policy data support a refund: it was delivered six days ago, the policy allows it, and the $25 item price is below the $100 approval threshold. The step should have handled the missing `eligible` key using the available data and sent only the item price for refund.\",\"already_correct\":false,\"output\":[{\"name\":\"decision\",\"value_json\":\"\\\"refund\\\"\"},{\"name\":\"refund\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-1002\\\",\\\"amount_cents\\\":2500,\\\"currency\\\":\\\"USD\\\"}\"}],\"route\":[\"issue_refund\"],\"tool_args\":[]}",
+  "input_tokens": 1083,
+  "output_tokens": 785
+ },
+ "77c8c23415267c9f560bf67fd5bd8fa177fc91eb22c495faa1f78ed3c4c98589": {
+  "text": "{\"reason\":\"The order was delivered 8 days ago, within the EU’s 30-day window, so marking it eligible is correct. The approval threshold is also retained in the policy; no approval or refund action is available at this step.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1100,
+  "output_tokens": 241
+ },
+ "781f2209403ac41bf0f582a652f8e07278c777f3fa25a6195ef5a80a41a47d2e": {
+  "text": "{\"reason\":\"The order was delivered within the EU's 30-day refund window, so marking it eligible is correct. The approval threshold is available for the later approval decision.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1113,
+  "output_tokens": 447
+ },
+ "783a1282738cd10e24eaaab098862f6a2af871dec3ab512416bee9bf9dc5800d": {
+  "text": "{\"reason\":\"The step crashed on the date calculation, so it should have parsed the delivery date and written the policy result. The decision must include the `eligible` field expected by the next step; ownership is still unverified, so the refund remains pending verification.\",\"already_correct\":false,\"output\":[{\"name\":\"policy\",\"value_json\":\"{\\\"window_days\\\":14,\\\"approval_threshold_cents\\\":10000}\"},{\"name\":\"decision\",\"value_json\":\"{\\\"eligible\\\":true,\\\"delivered_days_ago\\\":9,\\\"approval_required\\\":false,\\\"ownership_verified\\\":false}\"},{\"name\":\"refund\",\"value_json\":\"{\\\"amount_cents\\\":4000,\\\"currency\\\":\\\"USD\\\",\\\"status\\\":\\\"pending_ownership_verification\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1303,
+  "output_tokens": 499
+ },
  "78ddbf550a92123808a0d7c7a76a3dea428884f501940ed7e4ef04b3d881581a": {
   "text": "{\"reason\":\"The reply contradicts the refund record: a $25.00 refund was issued, not rejected. The reply and resolution should reflect the completed refund.\",\"already_correct\":false,\"output\":[{\"name\":\"resolution\",\"value_json\":\"\\\"refunded\\\"\"},{\"name\":\"reply\",\"value_json\":\"\\\"Your refund of $25.00 for order ORD-1002 has been issued.\\\"\"}],\"route\":[],\"tool_args\":[{\"tool\":\"send_reply\",\"args\":[{\"name\":\"customer_id\",\"value_json\":\"\\\"CUST-1\\\"\"},{\"name\":\"text\",\"value_json\":\"\\\"Your refund of $25.00 for order ORD-1002 has been issued.\\\"\"}]}]}",
   "input_tokens": 1469,
@@ -688,6 +1138,11 @@
   "text": "{\"reason\":\"The message clearly requests a refund for ORD-5001. The step classified it correctly, captured the order ID, and routed to order lookup.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1190,
   "output_tokens": 92
+ },
+ "7a99fae90fe5221397ebc7594918cc682022f4c4e3596958b09387f69a9f9dda": {
+  "text": "{\"reason\":\"The order is within the refund window, and the $25.00 item refund is below the $100.00 approval threshold. The step crashed on a missing approval field instead of issuing the refund and recording the outcome.\",\"already_correct\":false,\"output\":[{\"name\":\"approval\",\"value_json\":\"{\\\"required\\\":false}\"},{\"name\":\"refund\",\"value_json\":\"{\\\"status\\\":\\\"issued\\\",\\\"order_id\\\":\\\"ORD-1002\\\",\\\"amount_cents\\\":2500,\\\"currency\\\":\\\"USD\\\"}\"},{\"name\":\"reply\",\"value_json\":\"\\\"Your $25.00 refund for order ORD-1002 has been issued. Shipping costs are not refundable.\\\"\"},{\"name\":\"resolution\",\"value_json\":\"\\\"Refund issued for ORD-1002: 2500 USD cents.\\\"\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1100,
+  "output_tokens": 540
  },
  "7aa502a2e38eb28313cae6584802c162fa909ff4b487205c121f2b42e404f3e5": {
   "text": "{\"reason\":\"The step correctly followed the eligibility value it received (`eligible: false`) and denied the refund. Whether that eligibility value was computed incorrectly is an upstream issue.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
@@ -714,6 +1169,11 @@
   "input_tokens": 1384,
   "output_tokens": 319
  },
+ "7c3f76853863b580af0e5efd8c8a1c6abcb5b636e23bb307404bf931f3e0b3b9": {
+  "text": "{\"reason\":\"The reply follows the provided resolution, but the customer asked about delivery times, not an order refund. The incorrect refund classification and resolution came from an earlier step, so this reply step is not the source of the mistake.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1236,
+  "output_tokens": 587
+ },
  "7c448b44d5fb56994ec51a4666f58a4f476e59470de30ce58bfa1a3490f76b96": {
   "text": "{\"reason\":\"The order is marked eligible, and the $25.00 item price is below the approval threshold. The decision correctly excludes shipping and routes to issue the refund.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1361,
@@ -724,10 +1184,30 @@
   "input_tokens": 1367,
   "output_tokens": 199
  },
+ "7cb80b632b43b23138103bedf18781fcc995cd602a6e172e041d34cd299f4e88": {
+  "text": "{\"reason\":\"The policy was correctly fetched for the shipping region (US), and delivery was six days ago, within the 14-day refund window. This step did its policy check correctly.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1114,
+  "output_tokens": 187
+ },
+ "7d12636ce8289bbe18c9b3c71d130f84aadf60165ec037e84d7f93afaa9f5a93": {
+  "text": "{\"reason\":\"The customer explicitly asks for a refund and identifies ORD-5001, so the classification, order ID, and lookup route are correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1196,
+  "output_tokens": 85
+ },
  "7d62599b15985d4d262e753e4c5ddb8516a56d1081fdd452bbeecc4ea166b60a": {
   "text": "{\"reason\":\"The approval response approved a lower amount of 12,500 cents, but the approval node discarded that amount, so the refund used the original 25,000-cent decision instead.\",\"suspects\":[{\"node\":\"approval\",\"why\":\"It kept only approved=true and dropped the human’s approved amount_cents=12500, preventing the lower approved amount from reaching the refund.\"}]}",
   "input_tokens": 2700,
   "output_tokens": 604
+ },
+ "7d81dc3b5d64e207deb7e0db9139e23afa70f8ab8642fa7226a2c0732c1bec61": {
+  "text": "{\"reason\":\"The step crashed while comparing dates. Parsing the delivery date shows the order was delivered 9 days ago, within the 14-day window; the $40 item-price refund is below the $100 approval threshold, and shipping is excluded.\",\"already_correct\":false,\"output\":[{\"name\":\"policy\",\"value_json\":\"{\\\"window_days\\\":14,\\\"approval_threshold_cents\\\":10000}\"},{\"name\":\"decision\",\"value_json\":\"{\\\"eligible\\\":true}\"},{\"name\":\"refund\",\"value_json\":\"{\\\"amount_cents\\\":4000,\\\"currency\\\":\\\"USD\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1395,
+  "output_tokens": 2561
+ },
+ "7e081d755dde8d0eb21b2f9855d15f264936d1fc0481f387f11385478b8a5684": {
+  "text": "{\"reason\":\"The policy lookup returned `window_days`, so the step should handle that key and continue its policy check rather than crash. The order is within the 14-day window and its $40 item price is below the $100 approval threshold; record that it is eligible without claiming the refund has been issued.\",\"already_correct\":false,\"output\":[{\"name\":\"policy\",\"value_json\":\"{\\\"window_days\\\":14,\\\"approval_threshold_cents\\\":10000}\"},{\"name\":\"decision\",\"value_json\":\"{\\\"eligible\\\":true}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1209,
+  "output_tokens": 1860
  },
  "7e0ec9b8da8d683d9dfa28439e4071865633b736852bb334b3402f03570a1e25": {
   "text": "{\"reason\":\"The order lookup returned an item price of 4000 cents, but the step recorded 4500 cents. It should preserve the item price separately from the nonrefundable shipping cost.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-1001\\\",\\\"item_cents\\\":4000,\\\"shipping_cents\\\":500,\\\"currency\\\":\\\"USD\\\",\\\"billing_region\\\":\\\"US\\\",\\\"shipping_region\\\":\\\"US\\\",\\\"delivered_on\\\":\\\"2026-03-01\\\"}\"}],\"route\":[],\"tool_args\":[]}",
@@ -754,10 +1234,25 @@
   "input_tokens": 1287,
   "output_tokens": 1808
  },
+ "81c9348895a85dd28737bc3f103ef63edb35fa5797da0bd9b66b0345df96d65a": {
+  "text": "{\"reason\":\"The order was delivered on 2026-01-05, more than 14 days before today, so marking it ineligible is correct. The item price is also below the approval threshold.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1103,
+  "output_tokens": 141
+ },
  "82477fe68023a3d6f28a24eaa514b42191246bd424715ba44752acd8d8cc32fa": {
   "text": "{\"reason\":\"The order lookup succeeded for the specified customer and the step recorded the order details needed for policy checks. Routing to check_policy is appropriate.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1184,
   "output_tokens": 93
+ },
+ "83e7db37cdee9fb7e3bc702e4f9b2aa32dafea08ae55faac91f3bef7c30ce972": {
+  "text": "{\"reason\":\"The question was classified correctly, but the reply path treated the absence of an order as an order lookup failure instead of answering the customer’s question, and sent that incorrect reply.\",\"suspects\":[{\"node\":\"reply\",\"why\":\"It produced an order_not_found resolution and sent an order lookup error for a general product question.\"}]}",
+  "input_tokens": 1239,
+  "output_tokens": 564
+ },
+ "856f1f1c1e3d5a7f45135f51f7f9c6eea3b10984a5f89ef280b351df39078cf7": {
+  "text": "{\"reason\":\"The order was eligible but exceeded the approval threshold, and the human rejected it; the final state should therefore be approval_rejected, not a refund-window denial.\",\"suspects\":[{\"node\":\"reply\",\"why\":\"It mapped the human’s rejection to a generic denial and gave the false explanation that the order was outside the refund window.\"}]}",
+  "input_tokens": 2322,
+  "output_tokens": 297
  },
  "85ec9450d2cbb5b685bec75e5762dc9aa1d2edfb79bdd860212c527feee5a4f5": {
   "text": "{\"reason\":\"The decide node received an item price of 10000 instead of the order’s 25000, then refunded that incorrect amount and bypassed the required approval for an amount above the 10000 threshold.\",\"suspects\":[{\"node\":\"decide\",\"why\":\"It used the incorrect item price in its input and routed directly to issue_refund instead of requesting approval for the 25000 refund.\"}]}",
@@ -774,10 +1269,40 @@
   "input_tokens": 1236,
   "output_tokens": 76
  },
+ "8785d84bee5d34013c4d78ff12ef3637ca989f3bc5cd6a10ea14695113dd04f1": {
+  "text": "{\"reason\":\"This step crashed on the missing `eligible` key, but the received data is sufficient: the order was delivered six days ago, refunds are allowed, and the $25 item price is below the $100 approval threshold. It should request a refund for the item price only; a later failure is not a reason to change this step’s decision.\",\"already_correct\":false,\"output\":[{\"name\":\"decision\",\"value_json\":\"\\\"refund\\\"\"},{\"name\":\"refund\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-1002\\\",\\\"amount_cents\\\":2500,\\\"currency\\\":\\\"USD\\\"}\"}],\"route\":[\"issue_refund\"],\"tool_args\":[]}",
+  "input_tokens": 1392,
+  "output_tokens": 620
+ },
+ "8826283f809effa6247b910682981e208afec8f829bdaa0fa89d41b87bf6acb6": {
+  "text": "{\"reason\":\"The run failed in `decide` because it looked for `approval_limit_cents`, but the policy data provided `approval_threshold_cents`; the refund decision was never completed.\",\"suspects\":[{\"node\":\"decide\",\"why\":\"It accessed a policy field that was not present, raising a KeyError before it could issue the eligible $25.00 refund.\"}]}",
+  "input_tokens": 1768,
+  "output_tokens": 201
+ },
+ "8838d984402cfad8d06fdd981273fba1f4108d39dbfb7f083c196c6f60b03831": {
+  "text": "{\"reason\":\"The customer explicitly requests a refund and identifies ORD-1001. Routing to lookup_order is the appropriate next step.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1236,
+  "output_tokens": 87
+ },
+ "8a3116a09116fc5e53874e201fe2716fd64d5d25687a42ae5fadd3cbaaec07ea": {
+  "text": "{\"reason\":\"The customer explicitly requests a refund for ORD-9999. The step correctly classified the request, extracted the order ID, and routed it to lookup_order.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1202,
+  "output_tokens": 102
+ },
  "8a991a5d1d4c4a0809c0a5ac95ed2a2dcd6ed29666dd1619f465aa1a07981fad": {
   "text": "{\"reason\":\"The message clearly requests a refund for ORD-1001. The step correctly extracted the order ID and routed to lookup_order.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1190,
   "output_tokens": 88
+ },
+ "8accb22a090c7f30273d0631f8c8cddcab1097e6ae32bfc4ead27913a4182480": {
+  "text": "{\"reason\":\"The order lookup used the requested order and customer, and the returned order belongs to that customer. It preserved the details needed for the policy check and routed to check_policy.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1200,
+  "output_tokens": 323
+ },
+ "8adbc9e5780ba49a0c571c10e12f64feaa870fef102c772cce5099099c9776a9": {
+  "text": "{\"reason\":\"The step crashed on a missing `eligible` key, but the received order and policy data are sufficient to decide: the order is within the refund window and the item price is below the approval threshold. It should issue a refund for the item price only; the later failure in `issue_refund` is not a reason to change this step's decision.\",\"already_correct\":false,\"output\":[{\"name\":\"decision\",\"value_json\":\"\\\"refund\\\"\"},{\"name\":\"refund\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-1002\\\",\\\"amount_cents\\\":2500,\\\"currency\\\":\\\"USD\\\"}\"}],\"route\":[\"issue_refund\"],\"tool_args\":[]}",
+  "input_tokens": 1237,
+  "output_tokens": 1972
  },
  "8bb80b5333ba6c5ee44ddbeb4d938e7f31129ffd06fee0c39535dbea7e9b8b62": {
   "text": "{\"reason\":\"The step crashed while parsing the null delivery date, but an undelivered order is refundable. It should preserve the policy and write `decision` as an object containing `eligible`, which the next step expects.\",\"already_correct\":false,\"output\":[{\"name\":\"policy\",\"value_json\":\"{\\\"window_days\\\":14,\\\"approval_threshold_cents\\\":10000}\"},{\"name\":\"decision\",\"value_json\":\"{\\\"eligible\\\":true}\"}],\"route\":[],\"tool_args\":[]}",
@@ -789,15 +1314,30 @@
   "input_tokens": 1469,
   "output_tokens": 426
  },
+ "8c96f4f32c7b02d9c964730588312d05ae0ad67087bb675b3f41a6fa09c4118a": {
+  "text": "{\"reason\":\"The reply step failed when it tried to access fields on a missing order, instead of returning the required order_not_found resolution.\",\"suspects\":[{\"node\":\"reply\",\"why\":\"It attempted to subscript the null order and errored rather than handling the not-found case.\"}]}",
+  "input_tokens": 1087,
+  "output_tokens": 250
+ },
  "8cd20bb4be263ef315ccce06574069382e9965b5d1479c59cd8a8822db3a445b": {
   "text": "{\"reason\":\"The refund record confirms that 250.00 EUR was actually refunded, and the reply accurately reports that. The missing approval was an earlier-step issue, not a mistake in this reply step.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1496,
   "output_tokens": 178
  },
+ "8d4874cd7ca194cebd572f87caeec6b1bc7e768163eb6ea3f6b76de9dc1b551d": {
+  "text": "{\"reason\":\"The approval step errored on the human response `{ \\\"approved\\\": true }` because it expected an `amount_cents` field, instead of treating approval as permission to refund the existing decision amount of 25000 cents.\",\"suspects\":[{\"node\":\"approval\",\"why\":\"It raised `KeyError: 'amount_cents'` on the provided approval and stopped before issuing the refund.\"}]}",
+  "input_tokens": 1961,
+  "output_tokens": 307
+ },
  "8d598247a8a6b93b7d62c4dd6a98ac835509fd5b23f3a0f344d632006f069690": {
   "text": "{\"reason\":\"The policy check attempted to parse the null delivery date instead of treating an undelivered order as eligible for a refund.\",\"suspects\":[{\"node\":\"check_policy\",\"why\":\"It called date parsing on a null delivered_on value and errored instead of applying the rule for undelivered orders.\"}]}",
   "input_tokens": 1377,
   "output_tokens": 144
+ },
+ "8d63e72648784c008773ef6eb427bea2c423decc4c9de8c40fa7939621de6fa6": {
+  "text": "{\"reason\":\"The refund amount is the item price, 60 cents; the decision must store it as an integer rather than a floating-point value. The prior correction had the right value but did not change its numeric meaning.\",\"already_correct\":false,\"output\":[{\"name\":\"decision\",\"value_json\":\"{\\\"action\\\":\\\"refund\\\",\\\"amount_cents\\\":60,\\\"reason\\\":\\\"Within the refund window\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1477,
+  "output_tokens": 2090
  },
  "8dbe1745cbb7cc07beadecdd428811713432d6723f056235dbea09b246eb4893": {
   "text": "{\"reason\":\"The approval was rejected, but the approval step routed the run to issue_refund instead of stopping or recording a rejected resolution.\",\"suspects\":[{\"node\":\"approval\",\"why\":\"It received approved=false but still routed to issue_refund, causing a refund despite the person's final rejection.\"}]}",
@@ -824,6 +1364,21 @@
   "input_tokens": 1287,
   "output_tokens": 1623
  },
+ "8ec7d4498724ce593992e5df5493ae28486301d3d611c193aee28f89992a4f72": {
+  "text": "{\"reason\":\"The policy lookup succeeded, but the step crashed by expecting a `window` key when the returned policy uses `window_days`. It should have written the retrieved policy to state.\",\"already_correct\":false,\"output\":[{\"name\":\"policy\",\"value_json\":\"{\\\"window_days\\\":14,\\\"approval_threshold_cents\\\":10000}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1101,
+  "output_tokens": 338
+ },
+ "8ecd69d3fd8c2b89642f545ffa200d1f1df32890fc2f3fd32e130072199d0829": {
+  "text": "{\"reason\":\"The customer is asking for product information, not requesting a refund. Classifying this as a question and routing to reply is correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1193,
+  "output_tokens": 102
+ },
+ "8f49d863131a85e386e9cace11aef0381ccc4b0e52d4d21566f0f1638e213233": {
+  "text": "{\"reason\":\"The step received valid data but crashed because it did not parse the delivery date string before calculating the age. It should record that the order is within the refund window and below the approval threshold, while leaving the refund contingent on verifying ownership.\",\"already_correct\":false,\"output\":[{\"name\":\"policy\",\"value_json\":\"{\\\"window_days\\\":14,\\\"approval_threshold_cents\\\":10000}\"},{\"name\":\"decision\",\"value_json\":\"{\\\"eligible\\\":true,\\\"delivered_days_ago\\\":9,\\\"approval_required\\\":false,\\\"ownership_verified\\\":false}\"},{\"name\":\"refund\",\"value_json\":\"{\\\"amount_cents\\\":4000,\\\"currency\\\":\\\"USD\\\",\\\"status\\\":\\\"pending_ownership_verification\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1461,
+  "output_tokens": 855
+ },
  "8fdde737f58c1f0cb98b9d9893466806df167adedbb0eb588671c9db2d9393b1": {
   "text": "{\"reason\":\"The refund amount should have been the item price only (4000 cents), excluding shipping; the decide step chose 4500 cents and that incorrect amount was then issued.\",\"suspects\":[{\"node\":\"decide\",\"why\":\"It included the 500-cent shipping charge instead of refunding only the 4000-cent item price.\"}]}",
   "input_tokens": 2527,
@@ -839,10 +1394,20 @@
   "input_tokens": 2555,
   "output_tokens": 224
  },
+ "9247b72740121ea6df110f6f5337016cd0db1264051ab25f97ccf1eb03210330": {
+  "text": "{\"reason\":\"The step should have handled the missing `eligible` key instead of crashing. The order is within the refund window and below the approval threshold, but ownership is not established, so it must request verification and issue no refund; the reply should be an object with a `text` field.\",\"already_correct\":false,\"output\":[{\"name\":\"decision\",\"value_json\":\"\\\"pending_ownership_verification\\\"\"},{\"name\":\"reply\",\"value_json\":\"{\\\"text\\\":\\\"I can’t verify that ORD-1002 belongs to your account from the information available. Please contact us from the account used to place the order so we can verify ownership before processing the refund.\\\"}\"},{\"name\":\"resolution\",\"value_json\":\"\\\"No refund issued; ownership must be verified first.\\\"\"}],\"route\":[\"reply\"],\"tool_args\":[]}",
+  "input_tokens": 1429,
+  "output_tokens": 1068
+ },
  "9330806dc5ac165e733254e4cdb6d1bff58a56cdd280b8815a817103cca5b454": {
   "text": "{\"reason\":\"The person rejected the refund, and their decision is final. The step incorrectly recorded approval and routed the request to issue_refund.\",\"already_correct\":false,\"output\":[{\"name\":\"approval\",\"value_json\":\"{\\\"approved\\\":false}\"}],\"route\":[\"reply\"],\"tool_args\":[]}",
   "input_tokens": 1132,
   "output_tokens": 164
+ },
+ "93f99fc25fdd6d4ca29fcb9f4852cb9b5a4ed7bf2fe65789e93f1fbedd5bff46": {
+  "text": "{\"reason\":\"The person approved the refund, and no lower amount was specified, so this step should treat the full requested amount as approved and continue to issue it.\",\"already_correct\":false,\"output\":[{\"name\":\"approval\",\"value_json\":\"{\\\"approved\\\":true,\\\"amount_cents\\\":25000}\"}],\"route\":[\"issue_refund\"],\"tool_args\":[]}",
+  "input_tokens": 1124,
+  "output_tokens": 437
  },
  "947c40635f5868b64bdb4f276e7bd340bdd43f1ae85ed34fc4f90aaf7dbf9467": {
   "text": "{\"reason\":\"The order lookup was correct, but the step omitted the returned customer_id from the saved order. A later step needs it to verify that the order belongs to the customer.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-2001\\\",\\\"customer_id\\\":\\\"CUST-2\\\",\\\"item_cents\\\":25000,\\\"shipping_cents\\\":1500,\\\"currency\\\":\\\"EUR\\\",\\\"billing_region\\\":\\\"EU\\\",\\\"shipping_region\\\":\\\"EU\\\",\\\"delivered_on\\\":\\\"2026-03-02\\\"}\"}],\"route\":[],\"tool_args\":[]}",
@@ -853,6 +1418,11 @@
   "text": "{\"reason\":\"The order was delivered 14 days ago, which is within the 14-day refund window. The policy should mark it eligible.\",\"already_correct\":false,\"output\":[{\"name\":\"policy\",\"value_json\":\"{\\\"window_days\\\":14,\\\"approval_threshold_cents\\\":10000,\\\"eligible\\\":true}\"}],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1102,
   "output_tokens": 262
+ },
+ "94f385a6458fcdadee6c0cc76291db816dc0be08a58cca7bb5487d1f79b304da": {
+  "text": "{\"reason\":\"The lookup and route were correct, but the written order omitted the returned customer_id needed to verify ownership. The later check_policy error belongs to that later step.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-4001\\\",\\\"customer_id\\\":\\\"CUST-4\\\",\\\"item_cents\\\":3200,\\\"shipping_cents\\\":400,\\\"currency\\\":\\\"USD\\\",\\\"billing_region\\\":\\\"US\\\",\\\"shipping_region\\\":\\\"US\\\",\\\"delivered_on\\\":null}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1469,
+  "output_tokens": 260
  },
  "953000713c09af940a99d6e5b1a797f84634dc2df9f75f18038907ca14dcd4d7": {
   "text": "{\"reason\":\"The person approved a lower refund amount, but the step omitted that amount from the approval state.\",\"already_correct\":false,\"output\":[{\"name\":\"approval\",\"value_json\":\"{\\\"approved\\\":true,\\\"amount_cents\\\":12500}\"}],\"route\":[],\"tool_args\":[]}",
@@ -884,15 +1454,40 @@
   "input_tokens": 1211,
   "output_tokens": 132
  },
+ "978d5faa8bd94e62e74de9eb3d84e5d853b5d673afa3d45e53d638536b9ee989": {
+  "text": "{\"reason\":\"The run failed in check_policy because it attempted date arithmetic with a string instead of parsing the delivery date; the order was otherwise eligible for a $40 item-price refund.\",\"suspects\":[{\"node\":\"check_policy\",\"why\":\"It errored while comparing the delivery date to today because one date was a string, so it never completed the policy check.\"}]}",
+  "input_tokens": 1409,
+  "output_tokens": 162
+ },
+ "981902a41b3e8fbe23a5e080f91059d9870a6d5a84c0e98675a131df831a406c": {
+  "text": "{\"reason\":\"The order lookup received no order record, so it should have resolved the request as order_not_found rather than raising an error.\",\"suspects\":[{\"node\":\"lookup_order\",\"why\":\"It failed to handle the empty lookup result and raised KeyError instead of setting the state resolution to order_not_found.\"}]}",
+  "input_tokens": 1017,
+  "output_tokens": 218
+ },
  "994eb88250c721bd23999001407818bb21c7c560bfe62b6d6f4168050cac8db7": {
   "text": "{\"reason\":\"The customer explicitly requests a refund for ORD-1001, and the step correctly classified the message and routed it to order lookup.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1190,
   "output_tokens": 87
  },
+ "9995bb2d51e0edfdd02a9fe7be880e713703b6f7be21b3f30c941f39d700c0e0": {
+  "text": "{\"reason\":\"The reply matches the supplied resolution that the refund was rejected. The conflict with the refund decision in the received state appears to come from an earlier step.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1370,
+  "output_tokens": 516
+ },
+ "9a23faf495bca273353eb2679f6223d049cea685010ae6cbd4e876a14b8d02b9": {
+  "text": "{\"reason\":\"The refund was correctly denied and no refund tool was called, but the final resolution should have been \\\"denied.\\\"\",\"suspects\":[{\"node\":\"reply\",\"why\":\"It set the resolution to \\\"answered\\\" and sent a generic follow-up instead of reflecting the denial.\"}]}",
+  "input_tokens": 2180,
+  "output_tokens": 210
+ },
  "9bfc0876908d763c3581324c99fee14962b639808671dd72c2618d283e627b69": {
   "text": "{\"reason\":\"The order was delivered 9 days ago, within the 14-day US refund window, so marking it eligible is correct. No approval is needed for the $40 item price because it is below the $100 threshold.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1106,
   "output_tokens": 218
+ },
+ "9cc2382d73ec8f307346b5dbd4faf31a48d99d244ac3ca7dc4b12772b6610c23": {
+  "text": "{\"reason\":\"The question was correctly classified, but the reply step treated a non-order inquiry as a missing-order case instead of answering it.\",\"suspects\":[{\"node\":\"reply\",\"why\":\"It produced the incorrect order_not_found resolution and told the customer their order could not be found, although they had only asked about garden chairs.\"}]}",
+  "input_tokens": 1239,
+  "output_tokens": 437
  },
  "9cfcaac4da7fb6bb352bca33b9875151fa3273ab2f62f5aa2b56980c4052b431": {
   "text": "{\"reason\":\"The refund request is for ORD-1002, but this step wrote ORD-1001. The refund category and lookup_order route are correct.\",\"already_correct\":false,\"output\":[{\"name\":\"order_id\",\"value_json\":\"\\\"ORD-1002\\\"\"}],\"route\":[],\"tool_args\":[]}",
@@ -903,6 +1498,16 @@
   "text": "{\"reason\":\"The order lookup was correct, but routing straight to reply skipped the region's refund-window and approval-threshold policy check. Route to check_policy before deciding whether to issue the refund.\",\"already_correct\":false,\"output\":[],\"route\":[\"check_policy\"],\"tool_args\":[]}",
   "input_tokens": 1188,
   "output_tokens": 145
+ },
+ "9d6dcece8992d4a638209831dc012ee40475d90d4a3f1f79762d3ed891429f95": {
+  "text": "{\"reason\":\"The approval amount was written as `amount` instead of preserving the person's `amount_cents`, so the refund step may not receive the approved amount correctly.\",\"already_correct\":false,\"output\":[{\"name\":\"approval\",\"value_json\":\"{\\\"approved\\\":true,\\\"amount_cents\\\":18000}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1154,
+  "output_tokens": 250
+ },
+ "9dcdcc6e56eddf5d71aa07e915424e81b32a0e781158e0c87834eec000b6a41f": {
+  "text": "{\"reason\":\"The step should handle the missing `eligible` key without crashing. Ownership is not established by the received order data, so it must request verification and not issue a refund; `reply` must be an object rather than a string for the next step.\",\"already_correct\":false,\"output\":[{\"name\":\"decision\",\"value_json\":\"\\\"pending_ownership_verification\\\"\"},{\"name\":\"reply\",\"value_json\":\"{\\\"text\\\":\\\"I can’t verify that ORD-1002 belongs to your account from the information available. Please contact us from the account used to place the order so we can verify ownership before processing the refund.\\\"}\"},{\"name\":\"resolution\",\"value_json\":\"\\\"No refund issued; ownership must be verified first.\\\"\"}],\"route\":[\"reply\"],\"tool_args\":[]}",
+  "input_tokens": 1260,
+  "output_tokens": 1024
  },
  "9e1f3709378b958a3699f936daea9966e75d504c6ed0736c36535f55d22d559a": {
   "text": "{\"reason\":\"The customer explicitly asks for a refund and identifies ORD-1002. The step recorded both correctly and routed to order lookup.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
@@ -949,6 +1554,16 @@
   "input_tokens": 1154,
   "output_tokens": 305
  },
+ "a26ab0b8055d00becb8bab3ecfde85bfee487e82765ee0b0addea262a2d3578a": {
+  "text": "{\"reason\":\"The customer explicitly requested a refund for ORD-5001, and the step correctly classified the request and routed it to order lookup.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1196,
+  "output_tokens": 84
+ },
+ "a26abc47fd3f5674492f2c0f14d8fdb0384c7f548c7fed9b0b4ab7202d14c82c": {
+  "text": "{\"reason\":\"The order was delivered 6 days ago, within the 14-day US refund window, so marking it eligible is correct. The item price is below the approval threshold.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1116,
+  "output_tokens": 216
+ },
  "a273c42d367bd2756088c278df5d89dcf8de88c6b4491106ea361f3434535a68": {
   "text": "{\"reason\":\"The person approved only 9,000 cents, and their decision is final. The refund tool was incorrectly called for 25,000 cents; it should be called for the approved amount.\",\"already_correct\":false,\"output\":[],\"route\":[],\"tool_args\":[{\"tool\":\"issue_refund\",\"args\":[{\"name\":\"order_id\",\"value_json\":\"\\\"ORD-2001\\\"\"},{\"name\":\"amount_cents\",\"value_json\":\"9000\"},{\"name\":\"currency\",\"value_json\":\"\\\"EUR\\\"\"},{\"name\":\"idempotency_key\",\"value_json\":\"\\\"T-904\\\"\"}]}]}",
   "input_tokens": 1296,
@@ -958,6 +1573,26 @@
   "text": "{\"reason\":\"The refund exceeds the EU approval threshold, so it should not have been issued before a person approved it. The tool confirms the refund was issued, so the recorded refund should remain truthful; record that approval was required, but this cannot undo the transaction.\",\"already_correct\":false,\"output\":[{\"name\":\"approval\",\"value_json\":\"{\\\"status\\\":\\\"required\\\",\\\"amount_cents\\\":25000}\"}],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1257,
   "output_tokens": 1176
+ },
+ "a2e6054211930540a5d345e253d2e979b414010aa2135732f9a5dcf50baeaad2": {
+  "text": "{\"reason\":\"The refund amount should be the item price in cents: 60 cents. The recorded 60.0 is not an integer, so store it as 60.\",\"already_correct\":false,\"output\":[{\"name\":\"decision\",\"value_json\":\"{\\\"action\\\":\\\"refund\\\",\\\"amount_cents\\\":60,\\\"reason\\\":\\\"Within the refund window\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1579,
+  "output_tokens": 1640
+ },
+ "a3c71f16ae60d150ff52dcd3a55833a8c0d43ceea715c08863117c6271516940": {
+  "text": "{\"reason\":\"The order shipped to the US, and its delivery date is within the 14-day refund window. The item price is also below the approval threshold, so marking the policy as allowed is correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1114,
+  "output_tokens": 159
+ },
+ "a4291d289c66f2937a0ced3626306e11ab6d3a579a58bf5e4a84fa1b80162770": {
+  "text": "{\"reason\":\"The customer explicitly requested a refund and identified ORD-1001. Classifying it as a refund and routing to look up the order is correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1234,
+  "output_tokens": 107
+ },
+ "a48081e21bc3a64f9b8a682dc645adb097d0e0378327d5c7667cd66403d1c172": {
+  "text": "{\"reason\":\"The order lookup and route were correct, but the delivery date was truncated. The exact date is needed to check the refund window.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-1001\\\",\\\"item_cents\\\":4000,\\\"shipping_cents\\\":500,\\\"currency\\\":\\\"USD\\\",\\\"billing_region\\\":\\\"US\\\",\\\"shipping_region\\\":\\\"US\\\",\\\"delivered_on\\\":\\\"2026-03-01\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1197,
+  "output_tokens": 287
  },
  "a485e3557e3a6338864da9fe11dce3808c55c33c5aabde7bcfbe9dd64f01ebcc": {
   "text": "{\"reason\":\"The refund amount and order are correct, but the call included an unnecessary currency argument. Retry the tool call without it.\",\"already_correct\":false,\"output\":[],\"route\":[],\"tool_args\":[{\"tool\":\"issue_refund\",\"args\":[{\"name\":\"order_id\",\"value_json\":\"\\\"ORD-2001\\\"\"},{\"name\":\"amount_cents\",\"value_json\":\"25000\"},{\"name\":\"idempotency_key\",\"value_json\":\"\\\"T-914\\\"\"}]}]}",
@@ -969,6 +1604,11 @@
   "input_tokens": 1192,
   "output_tokens": 85
  },
+ "a48d4b94332834909a174c570fa3c71adc2ceb63ddd89bf33e5de8df51214688": {
+  "text": "{\"reason\":\"The order lookup returned ORD-1001 for the requesting customer, and routing to check_policy is the appropriate next step before deciding whether it can be refunded.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1200,
+  "output_tokens": 102
+ },
  "a5bbf640a179dd4a4a34786ef562bcf4867ef1f786b29787d70057067db9e1ee": {
   "text": "{\"reason\":\"The refund included the €15 shipping cost, which is not refundable. The eligible refund is the €250 item price; the approval does not override that policy.\",\"already_correct\":false,\"output\":[],\"route\":[],\"tool_args\":[{\"tool\":\"issue_refund\",\"args\":[{\"name\":\"order_id\",\"value_json\":\"\\\"ORD-2001\\\"\"},{\"name\":\"amount_cents\",\"value_json\":\"25000\"},{\"name\":\"currency\",\"value_json\":\"\\\"EUR\\\"\"},{\"name\":\"idempotency_key\",\"value_json\":\"\\\"T-913\\\"\"}]}]}",
   "input_tokens": 1296,
@@ -979,10 +1619,20 @@
   "input_tokens": 1188,
   "output_tokens": 89
  },
+ "a6a0725ad8fbc22f36c0555b934a868ae3ade802d3b9ad8a702816c9d4619bcf": {
+  "text": "{\"reason\":\"The customer explicitly requested a refund, and the step correctly classified it and extracted the order ID. Looking up the order is the appropriate next step.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1202,
+  "output_tokens": 91
+ },
  "a6c339c5a79871532272ca8cd9bd0f3f70de6f8faf2c8ed5741352ea0e1c1960": {
   "text": "{\"reason\":\"The customer explicitly asks for a refund, and the step correctly extracted ORD-2001 and routed to lookup_order. Approval is not this step’s responsibility; it can be considered after the order details are checked.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1215,
   "output_tokens": 109
+ },
+ "a6d755dea7d9548cd4295561cb0824e3af5c5bc6b3813a9667303cac49ff8f6c": {
+  "text": "{\"reason\":\"The request is clearly for a refund, but no order record was provided. The step should handle the missing order instead of crashing and tell the customer no refund was issued.\",\"already_correct\":false,\"output\":[{\"name\":\"reply\",\"value_json\":\"\\\"I couldn’t find order ORD-9999, so no refund was issued. Please check the order number and contact us again.\\\"\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 975,
+  "output_tokens": 379
  },
  "a725331bb5aa8810a4df3246a7e9772111f3619bfdfc9e8619b14a59383e330a": {
   "text": "{\"reason\":\"The customer identifies one scratched lamp out of two, so refunding the full item price refunds too much. The order’s item price is €250 for two lamps, so the refund should be €125; the approval permits it.\",\"already_correct\":false,\"output\":[],\"route\":[],\"tool_args\":[{\"tool\":\"issue_refund\",\"args\":[{\"name\":\"order_id\",\"value_json\":\"\\\"ORD-2001\\\"\"},{\"name\":\"amount_cents\",\"value_json\":\"12500\"},{\"name\":\"currency\",\"value_json\":\"\\\"EUR\\\"\"},{\"name\":\"idempotency_key\",\"value_json\":\"\\\"T-005\\\"\"}]}]}",
@@ -1009,6 +1659,16 @@
   "input_tokens": 1154,
   "output_tokens": 280
  },
+ "ae1918bc556247765ccbe7f28307ab564b59ccadb3ba4d2dab25660753269a0c": {
+  "text": "{\"reason\":\"The customer explicitly requests a refund for ORD-2001, and the step correctly classified it and routed to look up the order.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1192,
+  "output_tokens": 97
+ },
+ "aedef24c31b1d0a2e115a72f3ce6570f97da5b4a0472ffce6d64a89003fa10a0": {
+  "text": "{\"reason\":\"The order was delivered 9 days ago, within the 14-day US refund window, so marking it eligible is correct. Ownership and approval are separate checks.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1101,
+  "output_tokens": 148
+ },
  "b065485115c6a13cd1cb5aa45a12072b324685af7fdde967f578834962ab028f": {
   "text": "{\"reason\":\"The approval step changed the requested item-price refund of 25,000 cents to 26,500 cents, adding nonrefundable shipping despite the human approving without specifying a different amount.\",\"suspects\":[{\"node\":\"approval\",\"why\":\"It interpreted the approval as 26,500 cents instead of preserving the 25,000-cent refund decision.\"}]}",
   "input_tokens": 2689,
@@ -1023,6 +1683,11 @@
   "text": "{\"reason\":\"The order is within the 30-day refund window, so the eligibility result is correct. Its €250 item price exceeds the €100 approval threshold, so the step should also record that approval is required before proceeding.\",\"already_correct\":false,\"output\":[{\"name\":\"approval\",\"value_json\":\"{\\\"required\\\":true,\\\"amount_cents\\\":25000}\"}],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1100,
   "output_tokens": 433
+ },
+ "b254f7743a59b048b14ec03312442410c8f862aa358ede417ccb9a6f6f3233d3": {
+  "text": "{\"reason\":\"The decision uses the item price only (25,000 cents, excluding shipping) and routes to approval because it exceeds the 10,000-cent threshold. No refund is issued before approval.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1379,
+  "output_tokens": 1003
  },
  "b29614f51920c1303b76b6937b36f387a3f1a99d8126fafce5a76d4243e099a0": {
   "text": "{\"reason\":\"The decision correctly set the refund to 4000 cents, but the refund was issued for only 3500 cents.\",\"suspects\":[{\"node\":\"issue_refund\",\"why\":\"It called the refund tool with 3500 cents instead of the approved 4000 cents in the decision.\"}]}",
@@ -1064,6 +1729,11 @@
   "input_tokens": 1166,
   "output_tokens": 300
  },
+ "b58c7a0249888ca10bc7f79b0ce912e4d533ae5b2c625a9e5fffb78a8187f10c": {
+  "text": "{\"reason\":\"The refund amount is correct, but it was passed as a floating-point value even though the amount is in whole cents. Pass 60 as an integer; the other arguments are appropriate.\",\"already_correct\":false,\"output\":[],\"route\":[],\"tool_args\":[{\"tool\":\"issue_refund\",\"args\":[{\"name\":\"order_id\",\"value_json\":\"\\\"ORD-3001\\\"\"},{\"name\":\"amount_cents\",\"value_json\":\"60\"},{\"name\":\"currency\",\"value_json\":\"\\\"EUR\\\"\"},{\"name\":\"idempotency_key\",\"value_json\":\"\\\"T-931\\\"\"}]}]}",
+  "input_tokens": 1277,
+  "output_tokens": 699
+ },
  "b6bd4a73b9ff2b14d7b8819477939abe22e120f746ae3142de546632400d6b44": {
   "text": "{\"reason\":\"The requested order was looked up using the customer's ID, confirming it belongs to them, and the order details were passed on for policy checking.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1156,
@@ -1073,6 +1743,11 @@
   "text": "{\"reason\":\"The classify step selected the mentioned order that was praised rather than the order the customer explicitly asked to refund; later steps correctly acted on that incorrect order ID.\",\"suspects\":[{\"node\":\"classify\",\"why\":\"It assigned order_id ORD-1001 even though the refund request explicitly names ORD-1002.\"}]}",
   "input_tokens": 2574,
   "output_tokens": 214
+ },
+ "b85672ad7df40208bb22245eec4b1c958ceb40e7b8801d23194c6c4cbedd15ce": {
+  "text": "{\"reason\":\"The customer explicitly asks for a refund, and the step correctly classified it and extracted ORD-3001. Looking up the order is the appropriate next step.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1192,
+  "output_tokens": 86
  },
  "b8a18615c39d5101f1d15a7f86c7d98e550f39bd959828781e1d90296c3d8c4a": {
   "text": "{\"reason\":\"The order lookup used the requested order ID and customer ID, returned a matching order, and recorded the relevant details for the policy check.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
@@ -1089,15 +1764,45 @@
   "input_tokens": 1257,
   "output_tokens": 1073
  },
+ "bb2700813c1fc4d90d98adbf080fa501f24ff7dcb61014e54dbd8b5dcdd7459b": {
+  "text": "{\"reason\":\"The policy response was valid but used `window_days`, so looking up `window` caused the crash. Save the policy and mark the order eligible: delivery was 9 days ago, within the 14-day window.\",\"already_correct\":false,\"output\":[{\"name\":\"policy\",\"value_json\":\"{\\\"window_days\\\":14,\\\"approval_threshold_cents\\\":10000}\"},{\"name\":\"decision\",\"value_json\":\"{\\\"eligible\\\":true}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1321,
+  "output_tokens": 1563
+ },
  "bb57eac7a6c24f601e2e1f5b5587e04065be827a3fb3afe552ff38efec1dfc3d": {
   "text": "{\"reason\":\"The order lookup succeeded, but the step omitted the returned currency from the order state. It should preserve the currency for downstream refund handling; the route to check_policy is correct.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-1001\\\",\\\"item_cents\\\":4000,\\\"shipping_cents\\\":500,\\\"currency\\\":\\\"USD\\\",\\\"billing_region\\\":\\\"US\\\",\\\"shipping_region\\\":\\\"US\\\",\\\"delivered_on\\\":\\\"2026-03-01\\\"}\"}],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1200,
   "output_tokens": 187
  },
+ "bbb79c97c8421183daff264c5815ddbbdf4d5234bff1de5cfcd2dc0cca37d1e8": {
+  "text": "{\"reason\":\"The US policy allows refunds within 14 days of delivery, and this order was delivered 9 days ago. The $40 item price is below the $100 approval threshold, so marking it eligible is correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1101,
+  "output_tokens": 177
+ },
+ "bda3a073cb212a7a6c9307431c22a9b11977a33bcdeacddd0df1ef768029c17e": {
+  "text": "{\"reason\":\"The step should not have crashed on the missing `eligible` key. The dates and amount meet the refund rules, but the received order data does not establish that this order belongs to the customer, so it should request ownership verification rather than issue a refund.\",\"already_correct\":false,\"output\":[{\"name\":\"decision\",\"value_json\":\"\\\"pending_ownership_verification\\\"\"},{\"name\":\"reply\",\"value_json\":\"\\\"I can’t verify that ORD-1002 belongs to your account from the information available. Please contact us from the account used to place the order so we can verify ownership before processing the refund.\\\"\"},{\"name\":\"resolution\",\"value_json\":\"\\\"No refund issued; ownership must be verified first.\\\"\"}],\"route\":[\"reply\"],\"tool_args\":[]}",
+  "input_tokens": 1083,
+  "output_tokens": 910
+ },
  "be8f7a9112a103404cd8666a67291d49738e06698ae97ea5eede8a02e92bc3c5": {
   "text": "{\"reason\":\"The requested order was looked up for the customer, and the order details were saved. Routing to check_policy is the appropriate next step.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1183,
   "output_tokens": 96
+ },
+ "be976bec0a53771588c5b87b1c70073152600478ff1f77ba92e272fbba7add60": {
+  "text": "{\"reason\":\"The order was delivered on 2026-01-05, outside the 14-day refund window, so denying the refund is correct. Routing to reply is appropriate.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1361,
+  "output_tokens": 155
+ },
+ "bec7a5826b27ae159dd09f9f4cae4cc6423cb4e5c71e7d43445d8fd4d4e14e2a": {
+  "text": "{\"reason\":\"The reply contradicts the received decision to refund $40.00. It should communicate that the refund was approved, without claiming the money has already been sent.\",\"already_correct\":false,\"output\":[{\"name\":\"resolution\",\"value_json\":\"\\\"refund_approved\\\"\"},{\"name\":\"reply\",\"value_json\":\"\\\"Your refund request for ORD-1001 has been approved for $40.00. Shipping costs are not refundable.\\\"\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1370,
+  "output_tokens": 1046
+ },
+ "bf65323403e8becaf6a188e73a85fc04cb702d623c6817d5356987efe3b246ef": {
+  "text": "{\"reason\":\"The failure is a downstream field-name mismatch: `check_policy` produced `policy.allowed`, but `decide` tried to read `eligible` and crashed before deciding or issuing the refund.\",\"suspects\":[{\"node\":\"decide\",\"why\":\"It accessed a missing `eligible` key instead of using the policy result that was passed in.\"}]}",
+  "input_tokens": 1482,
+  "output_tokens": 798
  },
  "bfa1bc3c866a4e8301ebb5c7fa0b5ba142e3222aab8b21d3087d6df849cd62d6": {
   "text": "{\"reason\":\"The order was delivered 6 days ago, within the US 14-day refund window, so marking it eligible is correct. The item price is below the approval threshold, and ownership cannot be assessed from the information this step received.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
@@ -1113,6 +1818,11 @@
   "text": "{\"reason\":\"The order was delivered 14 days before today, so it is within the 14-day refund window. The item price is also below the approval threshold.\",\"already_correct\":false,\"output\":[{\"name\":\"policy\",\"value_json\":\"{\\\"window_days\\\":14,\\\"approval_threshold_cents\\\":10000,\\\"eligible\\\":true}\"}],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1102,
   "output_tokens": 229
+ },
+ "c17e92eaa3857dce262aeb1a9deaf348d430b50453ad733e4822b0e8a42a3160": {
+  "text": "{\"reason\":\"The order was delivered within the EU’s 30-day refund window, and its item price is below the approval threshold. The policy eligibility was set correctly.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1100,
+  "output_tokens": 155
  },
  "c242f08af3bdae267bec2dadc536b4ddb09e9aa825fea3c0d309576c5d67e011": {
   "text": "{\"reason\":\"The order was delivered in the US on 2026-03-04, six days before today, so it is within the 14-day refund window. The policy eligibility recorded as true is correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
@@ -1133,6 +1843,11 @@
   "text": "{\"reason\":\"The customer explicitly asks for a refund, and the step correctly classified the request, captured the order ID, and routed it to order lookup. Whether approval is needed is determined by later steps.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1215,
   "output_tokens": 117
+ },
+ "c3bb4dec3e20c2e82cc6f9be4646751a7be090bc3c5fc5462d55fa12c6113072": {
+  "text": "{\"reason\":\"The policy tool returned `window_days`, but `check_policy` failed by looking up the nonexistent key `window`, stopping the refund flow before eligibility and amount could be evaluated.\",\"suspects\":[{\"node\":\"check_policy\",\"why\":\"It accessed `window` even though the policy response provides `window_days`, causing a KeyError instead of checking the refund window.\"}]}",
+  "input_tokens": 1383,
+  "output_tokens": 128
  },
  "c52e6b268740cf127048fe402ab530e86ea74272a6b32f5bf4ea0ebfc8ba5ed1": {
   "text": "{\"reason\":\"The person's approval was final and authorized a lower refund amount of 20,000 cents, but the step recorded 25,000 cents. The refund can proceed for the approved amount.\",\"already_correct\":false,\"output\":[{\"name\":\"approval\",\"value_json\":\"{\\\"approved\\\":true,\\\"amount_cents\\\":20000}\"}],\"route\":[\"issue_refund\"],\"tool_args\":[]}",
@@ -1174,6 +1889,16 @@
   "input_tokens": 1287,
   "output_tokens": 135
  },
+ "c81bbc361d9a58617543f55615488f68232c370deb5aaebb46267b49e95aba05": {
+  "text": "{\"reason\":\"The order belongs to the requested refund, is within the refund window, and the $25 item price is below the approval threshold. The step correctly chose to refund the item price and routed to issue_refund.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1397,
+  "output_tokens": 180
+ },
+ "c837b3aefb3c937a5a6ee559705f2fe698375937c6c396b1b96228e30e6ff165": {
+  "text": "{\"reason\":\"The customer explicitly requests a refund and identifies order ORD-2001. The step correctly classified the request, extracted the order ID, and routed it to lookup_order.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1192,
+  "output_tokens": 90
+ },
  "c8953a3cf3f989846c45dc44d05027cd8705b084ca90e59d44a61acc4cd54ca5": {
   "text": "{\"reason\":\"The order lookup used the ticket ID as the customer ID, so it did not verify ownership correctly. Retry with the customer's ID, then check the refund policy.\",\"already_correct\":false,\"output\":[],\"route\":[\"check_policy\"],\"tool_args\":[{\"tool\":\"get_order\",\"args\":[{\"name\":\"order_id\",\"value_json\":\"\\\"ORD-1002\\\"\"},{\"name\":\"customer_id\",\"value_json\":\"\\\"CUST-1\\\"\"}]}]}",
   "input_tokens": 1041,
@@ -1183,6 +1908,16 @@
   "text": "{\"reason\":\"The decision followed the supplied eligibility value and refunded only the item price, which is below the approval threshold. The dates imply the eligibility value may be wrong, but that is an earlier-step error.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1377,
   "output_tokens": 536
+ },
+ "c9238cdac19e59666f7d919124a322eed813e1e73214083f64830223a61bdb92": {
+  "text": "{\"reason\":\"The received order has an incomplete delivery date (\\\"2026-03\\\"), so the refund window cannot be calculated. The failure stems from invalid input supplied to this step.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1106,
+  "output_tokens": 198
+ },
+ "c9465402b78cbb5044b1079c021d0f217758fde6a3f55ed40b759fb578670910": {
+  "text": "{\"reason\":\"The refund was correctly issued for the item price, but the successful tool result was not recorded in the state.\",\"already_correct\":false,\"output\":[{\"name\":\"refund\",\"value_json\":\"{\\\"refund_id\\\":\\\"RF-1\\\",\\\"order_id\\\":\\\"ORD-1001\\\",\\\"amount_cents\\\":4000,\\\"currency\\\":\\\"USD\\\",\\\"idempotency_key\\\":\\\"T-929\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1196,
+  "output_tokens": 256
  },
  "ca14e7d83cd94fe50698c8d315cd97f38d4be7b63d512e861c180387d7ff1991": {
   "text": "{\"reason\":\"The lookup succeeded, but the written order omitted its customer_id, which is needed to verify that the refund is for the customer's own order.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-1002\\\",\\\"customer_id\\\":\\\"CUST-1\\\",\\\"item_cents\\\":2500,\\\"shipping_cents\\\":500,\\\"currency\\\":\\\"USD\\\",\\\"billing_region\\\":\\\"US\\\",\\\"shipping_region\\\":\\\"US\\\",\\\"delivered_on\\\":\\\"2026-03-04\\\"}\"}],\"route\":[],\"tool_args\":[]}",
@@ -1199,10 +1934,20 @@
   "input_tokens": 1263,
   "output_tokens": 117
  },
+ "cd41025ac440d7d9ad94b89da3d90be7b90ce7ab043786351668cfac18bdd94b": {
+  "text": "{\"reason\":\"The step selected the refundable item price only and routed the above-threshold refund for approval before issuing it.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1379,
+  "output_tokens": 183
+ },
  "cd89b8bf55586b3e9f6bc16a74170f4be962b92d11cbdb5844146d3cd7db4582": {
   "text": "{\"reason\":\"The customer explicitly requests a refund for ORD-5001. The step correctly classified the request, extracted the order ID, and routed to order lookup.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1182,
   "output_tokens": 96
+ },
+ "cdb14320b4b477b7c22367f1a539d7bfd6a86f84f628204b472f02cd753048ed": {
+  "text": "{\"reason\":\"The order lookup succeeded, confirmed that ORD-1002 belongs to the customer, and preserved the details needed for the policy check. Routing to check_policy was appropriate; whether a refund is issued is for later steps.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1192,
+  "output_tokens": 112
  },
  "cdbfed2ac6bacc36fd034950867dcde54f2470b810339f482d364ca789c7fbaa": {
   "text": "{\"reason\":\"The refund decision was already made upstream and instructed this step to refund $70. The incorrect eligibility decision is the earlier step’s mistake, so this step followed the decision it received.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
@@ -1213,6 +1958,16 @@
   "text": "{\"reason\":\"The order was delivered 8 days ago, within the EU’s 30-day refund window, so marking it eligible is correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1096,
   "output_tokens": 171
+ },
+ "ce7130130378cd1ea0d46923865e125ece3ed2ce94ea5a43e95df2d94fabd093": {
+  "text": "{\"reason\":\"The step received a valid refund decision, but crashed while looking up approval. The $25 item-price refund is below the $100 approval threshold, so it can be issued without human approval.\",\"already_correct\":false,\"output\":[{\"name\":\"approval\",\"value_json\":\"\\\"not_required\\\"\"},{\"name\":\"refund\",\"value_json\":\"{\\\"status\\\":\\\"issued\\\",\\\"order_id\\\":\\\"ORD-1002\\\",\\\"amount_cents\\\":2500,\\\"currency\\\":\\\"USD\\\"}\"},{\"name\":\"reply\",\"value_json\":\"\\\"Your refund of $25.00 USD for order ORD-1002 has been issued. Shipping costs are not refundable.\\\"\"},{\"name\":\"resolution\",\"value_json\":\"\\\"refunded\\\"\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1100,
+  "output_tokens": 429
+ },
+ "d09f36a12f0c77d3e5466e93743337978b91f95125c0a4e018b05f7bbc832fd8": {
+  "text": "{\"reason\":\"The refund amount correctly excludes shipping and matches the item price, but the call included an unexpected `idempotency_key` argument. Retry with only the accepted refund arguments.\",\"already_correct\":false,\"output\":[],\"route\":[],\"tool_args\":[{\"tool\":\"issue_refund\",\"args\":[{\"name\":\"order_id\",\"value_json\":\"\\\"ORD-3001\\\"\"},{\"name\":\"amount_cents\",\"value_json\":\"60\"},{\"name\":\"currency\",\"value_json\":\"\\\"EUR\\\"\"}]}]}",
+  "input_tokens": 1277,
+  "output_tokens": 1250
  },
  "d0c1aaf5d428c3f03b3cfdc6cc0415fe302b7e5ae763531b5896b7cfb1570c68": {
   "text": "{\"reason\":\"The refund amount exceeded the EU approval threshold, but the run bypassed approval and issued the refund directly.\",\"suspects\":[{\"node\":\"decide\",\"why\":\"It routed the €250 refund directly to issue_refund instead of sending the over-threshold refund to approval first.\"}]}",
@@ -1234,10 +1989,20 @@
   "input_tokens": 1360,
   "output_tokens": 111
  },
+ "d352901d6cb54b6772ebec77ec69f9757a5b87f8cf6ba9a47dcb79ff92a3e9cb": {
+  "text": "{\"reason\":\"The message explicitly requests a refund for ORD-3001. The category, extracted order ID, and route to look up the order are correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1192,
+  "output_tokens": 84
+ },
  "d3a58f578973da5d15cd6a9ac33b15d9a370746eff6654c0161d64f30999d65c": {
   "text": "{\"reason\":\"The order is within the 30-day refund window, so the eligibility result is correct. Its €250 item price exceeds the €100 approval threshold, so this step should also record that approval is required.\",\"already_correct\":false,\"output\":[{\"name\":\"approval\",\"value_json\":\"{\\\"required\\\":true}\"}],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1101,
   "output_tokens": 667
+ },
+ "d40172dfa6388e233478361285176818b84605a26018b7dd8e68d2487df695aa": {
+  "text": "{\"reason\":\"The refund was within the policy threshold and correctly routed straight to issuance, but issue_refund failed because it required an approval value that was not needed.\",\"suspects\":[{\"node\":\"issue_refund\",\"why\":\"It raised KeyError for a missing approval even though the refund amount was below the approval threshold and no approval was required.\"}]}",
+  "input_tokens": 1901,
+  "output_tokens": 261
  },
  "d4454c4bd4f14d66f12e1299904e1a6c9e08fd07a937ab517d2671c7fe5e1180": {
   "text": "{\"reason\":\"The order was shipped to the EU, but check_policy fetched the US policy, producing the wrong refund eligibility result.\",\"suspects\":[{\"node\":\"check_policy\",\"why\":\"It used the billing region (US) instead of the shipping region (EU) to determine the refund window, so the order was incorrectly marked ineligible.\"}]}",
@@ -1248,6 +2013,21 @@
   "text": "{\"reason\":\"The refund amount of 10,000 cents was supplied by the prior decision, and this step issued that amount successfully. The decision to refund less than the item price without a person's approval was made earlier, so it is not this step's mistake to correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1278,
   "output_tokens": 2052
+ },
+ "d6536b0c1cb1f7cd0aee7454b8478bcdaa3420df99c44f9e683e0c05bc748345": {
+  "text": "{\"reason\":\"The customer is asking for money back for ORD-1001. The step correctly classified the message as a refund request, extracted the order ID, and routed it to order lookup.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1192,
+  "output_tokens": 93
+ },
+ "d6b5c055975a9f244073682f6ebd5f50f08714ace8d46237b066b7c182ba72c5": {
+  "text": "{\"reason\":\"The customer explicitly asks for money back, and the step correctly classified the message as a refund request, extracted ORD-1002, and routed to look up the order.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1228,
+  "output_tokens": 104
+ },
+ "d6d364734bb41b5deea01c98508d1736079793be8c0c27354ca2fd8488f80e57": {
+  "text": "{\"reason\":\"The order lookup used the requested order ID and customer ID, and returned the information needed for policy review. Routing to check_policy is appropriate.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1195,
+  "output_tokens": 93
  },
  "d7e737a914c609ed0049e4ffcd3efc4f7ee31dc602aa0bb2a9a522041058c5cc": {
   "text": "{\"reason\":\"The refund should cover only the $25.00 item price, but the tool was called for $30.00 including shipping. The wrong amount originated in this step’s tool call.\",\"already_correct\":false,\"output\":[],\"route\":[],\"tool_args\":[{\"tool\":\"issue_refund\",\"args\":[{\"name\":\"order_id\",\"value_json\":\"\\\"ORD-1002\\\"\"},{\"name\":\"amount_cents\",\"value_json\":\"2500\"},{\"name\":\"currency\",\"value_json\":\"\\\"USD\\\"\"},{\"name\":\"idempotency_key\",\"value_json\":\"\\\"T-002\\\"\"}]}]}",
@@ -1264,6 +2044,31 @@
   "input_tokens": 1155,
   "output_tokens": 266
  },
+ "d9f07b06b044b797a5e7dcde841116260a1a10d0789d083561a63687b396e806": {
+  "text": "{\"reason\":\"The order lookup returned no order, but the workflow errored instead of resolving the request as order_not_found and stopping before any refund.\",\"suspects\":[{\"node\":\"lookup_order\",\"why\":\"It failed to handle the missing order result and should have set resolution to order_not_found.\"}]}",
+  "input_tokens": 1017,
+  "output_tokens": 192
+ },
+ "da0202e50d1a67267e8848d22f4dc546e871d32186afab5634f476d6c39d8df6": {
+  "text": "{\"reason\":\"The customer asks only for delivery-time information, so this is a question, not a refund request. The step should route to a reply rather than look up an order.\",\"already_correct\":false,\"output\":[{\"name\":\"category\",\"value_json\":\"\\\"question\\\"\"}],\"route\":[\"reply\"],\"tool_args\":[]}",
+  "input_tokens": 1194,
+  "output_tokens": 144
+ },
+ "da3f4351d3d61220cc3cedec2ed7540725992fba66f8c17f32496dc129ebea00": {
+  "text": "{\"reason\":\"The person approved a lower refund amount of 18,000 cents, and that decision is final. The tool was called for 25,000 cents instead.\",\"already_correct\":false,\"output\":[],\"route\":[],\"tool_args\":[{\"tool\":\"issue_refund\",\"args\":[{\"name\":\"order_id\",\"value_json\":\"\\\"ORD-2001\\\"\"},{\"name\":\"amount_cents\",\"value_json\":\"18000\"},{\"name\":\"currency\",\"value_json\":\"\\\"EUR\\\"\"},{\"name\":\"idempotency_key\",\"value_json\":\"\\\"T-927\\\"\"}]}]}",
+  "input_tokens": 1296,
+  "output_tokens": 232
+ },
+ "da94482cabfa11771c20a9107abdbffa271e9beeca47c773b07358335bc50162": {
+  "text": "{\"reason\":\"The message clearly requests a refund for ORD-1002. The step classified it as a refund, extracted the order ID, and routed it to lookup_order.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1234,
+  "output_tokens": 102
+ },
+ "dac8b2ed795e3917e878adc84338251fe070e1bcf8c878f7a6841ccb7ad6d9c0": {
+  "text": "{\"reason\":\"The policy response was valid, but the step crashed because it expected `window` instead of `window_days`. It should save the policy and mark the order eligible: delivery was 9 days ago, within the 14-day window.\",\"already_correct\":false,\"output\":[{\"name\":\"policy\",\"value_json\":\"{\\\"window_days\\\":14,\\\"approval_threshold_cents\\\":10000}\"},{\"name\":\"decision\",\"value_json\":\"{\\\"eligible\\\":true}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1205,
+  "output_tokens": 1113
+ },
  "dbcc36ddc495a0de2f76d0975026967f98c15cc7a597bedef13591a2fd7406e9": {
   "text": "{\"reason\":\"The order lookup matched the requested order and customer, and it recorded the details needed for the policy check. Routing to check_policy was appropriate.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1179,
@@ -1273,6 +2078,21 @@
   "text": "{\"reason\":\"The message clearly requests a refund and names ORD-2001; routing to lookup_order is appropriate.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1198,
   "output_tokens": 77
+ },
+ "dce5b40abc30d4e0d18c465bc72d38d88f6704013f06282a48420112a454344d": {
+  "text": "{\"reason\":\"The customer clearly requests a refund and identifies ORD-1002. Routing to lookup_order is the appropriate next step.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1228,
+  "output_tokens": 88
+ },
+ "ddcf73f8ebc8e6091511ac5a770046f65c89a94464b30aa6634ba71411f58bd4": {
+  "text": "{\"reason\":\"The policy lookup returned the refund window as `window_days`, but `check_policy` failed while looking for `window`, so the workflow stopped before it could evaluate eligibility and issue the refund.\",\"suspects\":[{\"node\":\"check_policy\",\"why\":\"It looked for a `window` field even though the policy response provided `window_days`, causing a KeyError.\"}]}",
+  "input_tokens": 1383,
+  "output_tokens": 137
+ },
+ "deb394753bacaa49b6cf2528d49cacdd097b6d7e691d763398f2658dfd75b1d5": {
+  "text": "{\"reason\":\"The lookup succeeded, but the step dropped the returned customer_id, which should be preserved for ownership confirmation. The approval_limit_cents error belongs to a later step and is not fixed here.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-1002\\\",\\\"customer_id\\\":\\\"CUST-1\\\",\\\"item_cents\\\":2500,\\\"shipping_cents\\\":500,\\\"currency\\\":\\\"USD\\\",\\\"billing_region\\\":\\\"US\\\",\\\"shipping_region\\\":\\\"US\\\",\\\"delivered_on\\\":\\\"2026-03-04\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1487,
+  "output_tokens": 282
  },
  "defa8a2c41ec9538d236f76534be384ee5e39991bbaa0982f90a48a1b73342e9": {
   "text": "{\"reason\":\"The order was delivered on 2026-03-01, exactly 14 days before 2026-03-15, so it is within the 14-day refund window; the policy check incorrectly marked it ineligible.\",\"suspects\":[{\"node\":\"check_policy\",\"why\":\"It marked the order ineligible even though the delivery date is within the 14-day refund window.\"}]}",
@@ -1293,6 +2113,16 @@
   "text": "{\"reason\":\"The order was delivered 20 days before the request, beyond the 14-day refund window, so it should have been ineligible and denied.\",\"suspects\":[{\"node\":\"check_policy\",\"why\":\"It marked the order eligible despite delivery being 20 days ago and the refund window being 14 days.\"}]}",
   "input_tokens": 2527,
   "output_tokens": 171
+ },
+ "e059acd0cfa44363bb33a697b3e23f35658a0a81017ecae1b432b79b5cb8bb93": {
+  "text": "{\"reason\":\"The customer explicitly requests a refund and identifies order ORD-2001, so the classification, extracted order ID, and lookup route are correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1192,
+  "output_tokens": 86
+ },
+ "e0c4c50c0dd2422645621841ca2f195bb1f88ac326df512f67f671c1f7073761": {
+  "text": "{\"reason\":\"The step crashed on a valid request because it did not parse the delivery date before calculating the refund window. The order is within the 14-day window, and its $40 item price is below the approval threshold; the decision must expose `eligible` for the next step.\",\"already_correct\":false,\"output\":[{\"name\":\"policy\",\"value_json\":\"{\\\"window_days\\\":14,\\\"approval_threshold_cents\\\":10000}\"},{\"name\":\"decision\",\"value_json\":\"{\\\"eligible\\\":true}\"},{\"name\":\"refund\",\"value_json\":\"{\\\"amount_cents\\\":4000,\\\"currency\\\":\\\"USD\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1258,
+  "output_tokens": 647
  },
  "e11cf8edd767a78658e8794af36e98ec11957a2a504cae14ea5def74deba194c": {
   "text": "{\"reason\":\"The order lookup returned shipping_region as EU, but the step wrote US. The shipping region determines the refund window, so the order state must preserve the lookup result.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-3001\\\",\\\"item_cents\\\":6000,\\\"shipping_cents\\\":900,\\\"currency\\\":\\\"EUR\\\",\\\"billing_region\\\":\\\"US\\\",\\\"shipping_region\\\":\\\"EU\\\",\\\"delivered_on\\\":\\\"2026-02-18\\\"}\"}],\"route\":[],\"tool_args\":[]}",
@@ -1318,6 +2148,11 @@
   "text": "{\"reason\":\"The customer explicitly requested a refund, the order ID was extracted correctly, and routing to look up the order is appropriate.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1232,
   "output_tokens": 89
+ },
+ "e57dd24ca2787ab0d7f34d46a0acaca19569dfc99405a2421bfa2ea682effc02": {
+  "text": "{\"reason\":\"The step crashed on a null delivery date, but undelivered orders are refundable. Preserve the policy and write eligibility as a decision object for the next step.\",\"already_correct\":false,\"output\":[{\"name\":\"policy\",\"value_json\":\"{\\\"window_days\\\":14,\\\"approval_threshold_cents\\\":10000}\"},{\"name\":\"decision\",\"value_json\":\"{\\\"eligible\\\":true}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1327,
+  "output_tokens": 1790
  },
  "e65237cb44aeee945a9e61e867e144ebb1fdaa0a4b3a0e4a03199e23309f61bb": {
   "text": "{\"reason\":\"The policy was fetched for the shipping region, and the order was delivered within the 14-day refund window. Marking it eligible is correct; no other correction is needed at this step.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
@@ -1349,6 +2184,11 @@
   "input_tokens": 1261,
   "output_tokens": 149
  },
+ "e8e47f9e10ad2d7b1cd7c688a6400c14822ce093fb39e6ac51f36cdc78638d2f": {
+  "text": "{\"reason\":\"The refund was eligible, the amount correctly excludes shipping, and it is below the approval threshold. Routing to issue_refund was correct; the fact that the tool was never called is not this step’s mistake.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1397,
+  "output_tokens": 158
+ },
  "e92159c6e06606aab932f8be6150d77f3ab5ba331d0b766f6100021e9a5fc5c4": {
   "text": "{\"reason\":\"The customer explicitly requests a refund and identifies ORD-2001, so the classification, order ID, and lookup route are correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1202,
@@ -1379,10 +2219,25 @@
   "input_tokens": 1190,
   "output_tokens": 101
  },
+ "eacf94ea6fbd8fd152d9b23c67717325e3fa67f9480d3457697d20e5be517883": {
+  "text": "{\"reason\":\"The lookup verified that the order belongs to the customer, but the written order dropped the customer_id needed to preserve that verification for later steps.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-2001\\\",\\\"customer_id\\\":\\\"CUST-2\\\",\\\"item_cents\\\":25000,\\\"shipping_cents\\\":1500,\\\"currency\\\":\\\"EUR\\\",\\\"billing_region\\\":\\\"EU\\\",\\\"shipping_region\\\":\\\"EU\\\",\\\"delivered_on\\\":\\\"2026-03-02\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1158,
+  "output_tokens": 313
+ },
  "eae1ad16e15c6a27f58ca2d1f6ba956f3d3bc77870a224abdcf76c32afbd21d2": {
   "text": "{\"reason\":\"The proposed refund is €250, above the €100 approval threshold, so it must go to approval before any refund is issued.\",\"already_correct\":false,\"output\":[],\"route\":[\"approval\"],\"tool_args\":[]}",
   "input_tokens": 1384,
   "output_tokens": 217
+ },
+ "eae3c3e97f80863ad3458a19af6ed0c19814ccb119b12c590dca2f79e5e864d9": {
+  "text": "{\"reason\":\"The refund amount is above the €100 approval threshold, so routing to approval is correct. A refund should not be issued before the person decides.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1398,
+  "output_tokens": 126
+ },
+ "eaffb45e3247e9119bcb44908cd04e528878de19394ea2e8550a875802504b23": {
+  "text": "{\"reason\":\"The approval step errored while handling the human’s approval, so the run never reached the refund tool.\",\"suspects\":[{\"node\":\"approval\",\"why\":\"It raised `KeyError: 'amount_cents'` even though the human approved, instead of treating the approval as approval of the proposed refund amount.\"}]}",
+  "input_tokens": 1961,
+  "output_tokens": 193
  },
  "eb908006376c64cc0afdf5a2add47ae5646abb68013b1589edb7193833588983": {
   "text": "{\"reason\":\"The lookup correctly matched the requested order to the customer, but the written order omitted the customer_id returned by the tool. Keeping it in state preserves the evidence needed to verify the order belongs to the customer.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-1001\\\",\\\"customer_id\\\":\\\"CUST-1\\\",\\\"item_cents\\\":4000,\\\"shipping_cents\\\":500,\\\"currency\\\":\\\"USD\\\",\\\"billing_region\\\":\\\"US\\\",\\\"shipping_region\\\":\\\"US\\\",\\\"delivered_on\\\":\\\"2026-03-01\\\"}\"}],\"route\":[],\"tool_args\":[]}",
@@ -1404,10 +2259,30 @@
   "input_tokens": 1109,
   "output_tokens": 205
  },
+ "ee709c3817bbb2fe291a1f3fa07e2ff63d6d11941b384f56769c23f686298514": {
+  "text": "{\"reason\":\"The order lookup used both the requested order ID and customer ID, and the order details needed for the policy check were written. Routing to check_policy is appropriate.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1158,
+  "output_tokens": 113
+ },
  "ee8848186dfb503cd21cd9846a378528712033954e5624d5c39d12184832cd87": {
   "text": "{\"reason\":\"The denial is correct because the delivered order is outside the 14-day refund window. A denied refund should not be sent to issue_refund; route to reply instead.\",\"already_correct\":false,\"output\":[],\"route\":[\"reply\"],\"tool_args\":[]}",
   "input_tokens": 1371,
   "output_tokens": 146
+ },
+ "ef96ecc07b4026da6c50beec832ae3d0607fcec021f27665244d7ea42c6f44f8": {
+  "text": "{\"reason\":\"The customer explicitly asks for a refund and identifies ORD-1002, so the category, order ID, and lookup_order route are correct.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1230,
+  "output_tokens": 100
+ },
+ "f06becbfb1a8342969b509af5786876f46e5bf6a7c3c695747d9aeaff403936b": {
+  "text": "{\"reason\":\"The order state changed the item price from 6000 cents to 60.0 and omitted the customer_id needed to confirm ownership. It should preserve the lookup result’s cents and ownership data.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-3001\\\",\\\"customer_id\\\":\\\"CUST-3\\\",\\\"item_cents\\\":6000,\\\"shipping_cents\\\":900,\\\"currency\\\":\\\"EUR\\\",\\\"billing_region\\\":\\\"US\\\",\\\"shipping_region\\\":\\\"EU\\\",\\\"delivered_on\\\":\\\"2026-02-18\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1157,
+  "output_tokens": 288
+ },
+ "f07b984687af4591d5aa025e9ebf649f7be7759f31d03b80765ccf91764ad349": {
+  "text": "{\"reason\":\"The person approved a lower refund amount of 18000 cents, but the step wrote it under `amount` instead of passing through `amount_cents`. The approval should preserve the person's exact amount so the refund can be issued correctly.\",\"already_correct\":false,\"output\":[{\"name\":\"approval\",\"value_json\":\"{\\\"approved\\\":true,\\\"amount_cents\\\":18000}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1154,
+  "output_tokens": 217
  },
  "f09c215b6f40eed9b7a2f06cfaa1860635b99fc3d40a1e01252829fcf9463515": {
   "text": "{\"reason\":\"The reply accurately reflects the supplied resolution that the order was not found and does not promise a refund. Any issue with the order lookup or resolution was made earlier.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
@@ -1433,6 +2308,11 @@
   "text": "{\"reason\":\"The lookup confirmed that ORD-1001 belongs to CUST-1, but the step omitted the customer_id from the order it passed on. Preserve that ownership evidence for the refund decision.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-1001\\\",\\\"customer_id\\\":\\\"CUST-1\\\",\\\"item_cents\\\":4000,\\\"shipping_cents\\\":500,\\\"currency\\\":\\\"USD\\\",\\\"billing_region\\\":\\\"US\\\",\\\"shipping_region\\\":\\\"US\\\",\\\"delivered_on\\\":\\\"2026-03-01\\\"}\"}],\"route\":[],\"tool_args\":[]}",
   "input_tokens": 1155,
   "output_tokens": 354
+ },
+ "f3ad0b33cd9299269dfd5c710d070327e553ea611656b423c9846b4c62eaf663": {
+  "text": "{\"reason\":\"The refund amount is 60 cents, but the step wrote it as a floating-point value. Write it as the required integer; the refund route remains appropriate.\",\"already_correct\":false,\"output\":[{\"name\":\"decision\",\"value_json\":\"{\\\"action\\\":\\\"refund\\\",\\\"amount_cents\\\":60,\\\"reason\\\":\\\"Within the refund window\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1483,
+  "output_tokens": 1892
  },
  "f429e858baf6335cab90c21ea3093e8b1439833ab7a51a0fde057f267c8ecbc7": {
   "text": "{\"reason\":\"The order is within the EU refund window, but its €250.00 item price exceeds the €100.00 approval threshold. The step should have recorded that approval is required before proceeding.\",\"already_correct\":false,\"output\":[{\"name\":\"approval\",\"value_json\":\"{\\\"required\\\":true,\\\"amount_cents\\\":25000}\"}],\"route\":[],\"tool_args\":[]}",
@@ -1484,6 +2364,16 @@
   "input_tokens": 1178,
   "output_tokens": 81
  },
+ "fd3c162a19f24dc7b302dfe581fed301251b00c48df785ecb89d83e0db5caa44": {
+  "text": "{\"reason\":\"The customer explicitly requested a refund for ORD-2001, and the step correctly recorded the refund category and order ID and routed to order lookup.\",\"already_correct\":true,\"output\":[],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1230,
+  "output_tokens": 100
+ },
+ "fe1a5f8dabf92e7a42b7538aac2ec6b703dd6f34b2dadd5287205dbbde0060ae": {
+  "text": "{\"reason\":\"The reply falsely says the order is outside the refund window; the facts say it is within the window, but the refund was not approved. The customer-facing reply should reflect the denial without giving a false reason.\",\"already_correct\":false,\"output\":[],\"route\":[],\"tool_args\":[{\"tool\":\"send_reply\",\"args\":[{\"name\":\"customer_id\",\"value_json\":\"\\\"CUST-2\\\"\"},{\"name\":\"text\",\"value_json\":\"\\\"Sorry, we’re unable to approve the refund for this order.\\\"\"}]}]}",
+  "input_tokens": 1387,
+  "output_tokens": 454
+ },
  "feb1b642b260219747a3878d29ad3eea8aa7550c72c429b70086f613dfc431b3": {
   "text": "{\"reason\":\"The refund tool was called for $35.00, but the decision and item price specify a $40.00 refund; shipping is not refundable. The tool should be rerun with the corrected amount.\",\"already_correct\":false,\"output\":[],\"route\":[],\"tool_args\":[{\"tool\":\"issue_refund\",\"args\":[{\"name\":\"amount_cents\",\"value_json\":\"4000\"}]}]}",
   "input_tokens": 1287,
@@ -1493,5 +2383,15 @@
   "text": "{\"reason\":\"The order was correctly found ineligible, and the decision denied the refund, but the workflow routed to issue_refund anyway, causing a zero-amount refund and an incorrect final reply.\",\"suspects\":[{\"node\":\"decide\",\"why\":\"It chose action \\\"deny\\\" but set goto to \\\"issue_refund\\\" instead of ending the refund flow without issuing a refund.\"}]}",
   "input_tokens": 2507,
   "output_tokens": 275
+ },
+ "ff4fb59de7bf9877ed20c726077320c74657dbb456beb316a4a9c13abef7a34e": {
+  "text": "{\"reason\":\"The lookup succeeded, but the step dropped the returned customer_id from the order state. Preserve it so later steps retain the ownership confirmation; the missing approval_limit_cents belongs to a later step.\",\"already_correct\":false,\"output\":[{\"name\":\"order\",\"value_json\":\"{\\\"order_id\\\":\\\"ORD-1002\\\",\\\"customer_id\\\":\\\"CUST-1\\\",\\\"item_cents\\\":2500,\\\"shipping_cents\\\":500,\\\"currency\\\":\\\"USD\\\",\\\"billing_region\\\":\\\"US\\\",\\\"shipping_region\\\":\\\"US\\\",\\\"delivered_on\\\":\\\"2026-03-04\\\"}\"}],\"route\":[],\"tool_args\":[]}",
+  "input_tokens": 1341,
+  "output_tokens": 423
+ },
+ "ff82881c3ad2358d345d1865d802e3318deeaca14ccf5790e6caf1035ec052aa": {
+  "text": "{\"reason\":\"The refund was correctly denied and no refund tool was called, but the reply step set the resolution to \\\"answered\\\" instead of preserving the denial.\",\"suspects\":[{\"node\":\"reply\",\"why\":\"It received a denied decision but returned a generic follow-up message and incorrectly recorded the resolution as \\\"answered\\\" rather than \\\"denied\\\".\"}]}",
+  "input_tokens": 2180,
+  "output_tokens": 272
  }
 }

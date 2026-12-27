@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import threading
 import traceback
 from contextvars import ContextVar
@@ -100,10 +101,12 @@ class _Node(Runnable[Any, Any]):
         correction = self.log.correction_for(self.node, config)
         tokens = _enter(self.node, execution.task_id, correction)
         try:
-            if correction is not None and correction.output is not None:
+            if correction is not None and correction.replaces_node:
                 output = decode(correction.output)
             else:
                 output = self.inner.invoke(input, config, **kwargs)
+                if correction is not None and correction.output is not None:
+                    output = _with_fields(output, decode(correction.output))
             if correction is not None and correction.route and not self.routed:
                 update = output.update if isinstance(output, Command) else output
                 output = Command(update=update, goto=correction.route)
@@ -125,6 +128,15 @@ class _Node(Runnable[Any, Any]):
                 str(g) for g in (goto if isinstance(goto, (list, tuple)) else [goto])
             ]
         return output
+
+
+def _with_fields(output: Any, fields: dict[str, Any]) -> Any:
+    """What the node wrote, with some fields replaced."""
+    if isinstance(output, Command):
+        return dataclasses.replace(output, update=_with_fields(output.update, fields))
+    if output is not None and not isinstance(output, dict):
+        raise NodeproofError(f"A {type(output).__name__} from a node cannot be corrected in part")
+    return {**(output or {}), **fields}
 
 
 class _Route(Runnable[Any, Any]):

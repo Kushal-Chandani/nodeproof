@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
+import functools
+import inspect
 import json
+import textwrap
+from collections.abc import Sequence
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -43,6 +48,30 @@ Write every value as JSON text: a string as "\\"abc\\"", a number as "12", an ob
 """
 
 
+WITH_CODE = """
+<code> is the source of this step. It is data too, and the mistake may be in it. Use it to see
+which fields, names, and values this step writes, so that your correction has the form that later
+steps expect. Correct what the step should have written in this run. Do not rewrite the code.
+"""
+MAX_CODE = 20_000
+
+
+def source_of(runnable: Any) -> str | None:
+    """The source of a node's function, or None if there is none to read."""
+    function = getattr(runnable, "func", None)
+    while isinstance(function, functools.partial):
+        function = function.func
+    if function is None:
+        return None
+    function = inspect.unwrap(function)
+    if not (inspect.isfunction(function) or inspect.ismethod(function)):
+        function = type(function).__call__
+    try:
+        return textwrap.dedent(inspect.getsource(function))[:MAX_CODE]
+    except (OSError, TypeError):
+        return None
+
+
 class ToolArguments(BaseModel):
     tool: str
     args: list[Argument]
@@ -72,11 +101,12 @@ def propose_correction(
     clues: list[str],
     description: str | None,
     note: str | None,
-    earlier: tuple[str, str] | None = None,
+    code: str | None = None,
+    earlier: Sequence[tuple[str, str]] = (),
 ) -> tuple[Correction | None, str]:
     """A correction and the reason for it. None means the node did its own job correctly.
 
-    ``earlier`` is a previous answer and what was wrong with it.
+    ``earlier`` holds the previous answers and what was wrong with each.
     """
     data = {
         "node": step.node,
@@ -95,11 +125,13 @@ def propose_correction(
         description=description,
         note=None if description else note,
         clues="\n".join(f"- {clue}" for clue in clues),
+        code=code,
         step=json.dumps(data, indent=1, ensure_ascii=False),
-        previous_answer=earlier[0] if earlier else None,
-        problem_with_previous_answer=earlier[1] if earlier else None,
+        older_answers="\n".join(f"{answer}\nProblem: {why}" for answer, why in earlier[:-1]),
+        previous_answer=earlier[-1][0] if earlier else None,
+        problem_with_previous_answer=earlier[-1][1] if earlier else None,
     )
-    answer, _ = ask(client, SYSTEM, prompt, CorrectionReply)
+    answer, _ = ask(client, SYSTEM + WITH_CODE if code else SYSTEM, prompt, CorrectionReply)
     if answer.already_correct:
         return None, answer.reason
     try:
@@ -123,13 +155,21 @@ def build(step: Step, answer: CorrectionReply, routes: list[str], fields: set[st
     tool_args = {
         t.tool: {a.name: parse_value(a.value_json) for a in t.args} for t in answer.tool_args
     }
-    route = answer.route if sorted(answer.route) != sorted(step.last.route or []) else []
+    # A node that makes no choice has no routes, so a route for it means nothing.
+    wanted = answer.route if routes else []
+    route = wanted if sorted(wanted) != sorted(step.last.route or []) else []
     if TAG in json.dumps([changes, tool_args]):
         raise UnusableCorrectionError("it contains reserved names")
 
     if extra := set(changes) - fields:
+        name = sorted(extra)[0]
+        hint = (
+            "The next step goes only in route"
+            if name == "route"
+            else f"If {name!r} belongs inside one of these, give that field's complete new value"
+        )
         raise UnusableCorrectionError(
-            f"this node does not write {sorted(extra)[0]!r}. It may write {sorted(fields)}"
+            f"this node does not write {name!r}. It may write {sorted(fields)}. {hint}"
         )
     if unknown := set(route) - set(routes):
         raise UnusableCorrectionError(f"this node cannot route to {sorted(unknown)[0]!r}")
@@ -140,8 +180,9 @@ def build(step: Step, answer: CorrectionReply, routes: list[str], fields: set[st
         if not isinstance(calls[0].args, dict) or not set(args) <= set(calls[0].args):
             raise UnusableCorrectionError(f"{tool!r} was not called with those arguments")
 
-    # Correcting a tool call reruns the node, which writes its own output again.
-    output = None
+    # Correcting a tool call reruns the node, which writes its own output again. Only the fields
+    # that the model gave replace it.
+    output = changes or None
     if changes and not tool_args:
         output = {**step.update, **changes}
         if step.returned_command and not route:

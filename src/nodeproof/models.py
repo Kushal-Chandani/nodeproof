@@ -60,7 +60,8 @@ class Correction(_Model):
     """What one node should have done, applied to its first run after a fork.
 
     ``output`` replaces the node's state update, and the node itself does not run. Without it,
-    the real node runs, with ``route`` or ``tool_args`` changed.
+    the real node runs, with ``route`` or ``tool_args`` changed. With both ``tool_args`` and
+    ``output``, the real node runs, and ``output`` then replaces only the fields it names.
     """
 
     node: str
@@ -69,6 +70,10 @@ class Correction(_Model):
     tool_args: dict[str, dict[str, Any]] = Field(default_factory=dict)
     source: Literal["model", "human"]
     reason: str = ""
+
+    @property
+    def replaces_node(self) -> bool:
+        return self.output is not None and not self.tool_args
 
 
 class CodeVersion(_Model):

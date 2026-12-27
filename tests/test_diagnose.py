@@ -6,6 +6,7 @@ import json
 import operator
 import sys
 import threading
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Any, TypedDict
@@ -273,6 +274,34 @@ def test_a_crash_is_blamed_on_the_node_that_crashed_not_on_its_neighbour(tmp_pat
     assert "ValueError: negative in 'left'" in model.prompts[2]
 
 
+def test_all_crashes_of_parallel_nodes_are_reported_in_a_fixed_order(tmp_path: Path) -> None:
+    def fail(name: str, delay: float) -> Callable[[Both], Both]:
+        def node(state: Both) -> Both:
+            if state["total"] < 0:
+                time.sleep(delay)
+                raise ValueError(name)
+            return {}
+
+        return node
+
+    want = {"kind": "state_value", "path": ["total"], "equals": 3}
+    for index, delays in enumerate([(0.0, 0.3), (0.3, 0.0)]):
+
+        def factory(delays: tuple[float, float] = delays) -> Any:
+            graph = StateGraph(Both)
+            graph.add_node("begin", lambda s: {"total": 5})
+            graph.add_node("left", fail("l", delays[0]))
+            graph.add_node("right", fail("r", delays[1]))
+            graph.add_edge(START, "begin")
+            graph.add_edge("begin", "left")
+            graph.add_edge("begin", "right")
+            return graph
+
+        answers = {"begin": [fix(total=-1), fix(total=3)]}
+        _, model = run_diagnosis(tmp_path / str(index), factory, want, ["begin"], answers)
+        assert "ValueError: l in 'left', and ValueError: r in 'right'" in model.prompts[2]
+
+
 def with_subgraph() -> Any:
     outer = StateGraph(State)
     outer.add_node("start", lambda s: {"a": 1})
@@ -348,6 +377,86 @@ def test_tool_arguments_can_be_corrected(tmp_path: Path) -> None:
     answer = {**CORRECT, "already_correct": False, "tool_args": [{"tool": "pay", "args": args}]}
     result, _ = run_diagnosis(tmp_path, shop, WANT_TEA, ["checkout"], {"checkout": answer})
     assert result.nodes == ["checkout"]
+
+
+def test_a_tool_call_and_a_state_field_can_be_corrected_together(tmp_path: Path) -> None:
+    """Correcting only the call is not enough here, and only the field would skip the call."""
+
+    def factory() -> Any:
+        graph = StateGraph(Shop)
+        graph.add_node("checkout", lambda s: {"receipt": pay(5), "item": "unpaid", "price": 7})
+        graph.add_edge(START, "checkout")
+        return graph
+
+    want = [
+        WANT_TEA,
+        {"kind": "state_value", "path": ["item"], "equals": "paid"},
+        {"kind": "state_value", "path": ["price"], "equals": 7},
+    ]
+    args = [{"name": "amount", "value_json": "3"}]
+    answer = {**fix(item="paid"), "tool_args": [{"tool": "pay", "args": args}]}
+    result, model = run_diagnosis(
+        tmp_path, factory, want, ["checkout"], {"checkout": answer}, allow_tools=frozenset({"pay"})
+    )
+    assert result.nodes == ["checkout"]
+    assert len(model.prompts) == 2, "both ways of applying it came from one answer"
+
+
+def test_state_from_the_model_is_left_out_if_the_tool_call_was_enough(tmp_path: Path) -> None:
+    args = [{"name": "amount", "value_json": "3"}]
+    answer = {**fix(receipt="made up"), "tool_args": [{"tool": "pay", "args": args}]}
+    result, _ = run_diagnosis(tmp_path, shop, WANT_TEA, ["checkout"], {"checkout": answer})
+    correction = result.correction_for("checkout")
+    assert correction
+    assert correction.output is None
+
+
+def test_a_route_is_ignored_for_a_node_that_makes_no_choice(tmp_path: Path) -> None:
+    answers = {"one": {**fix(a=1), "route": ["somewhere"]}}
+    result, model = run_diagnosis(tmp_path, chain, WANT_11, ["one"], answers)
+    assert result.nodes == ["one"]
+    assert len(model.prompts) == 4, "no retry was needed"
+
+
+def test_a_third_answer_sees_both_earlier_ones(tmp_path: Path) -> None:
+    answers = {"one": [fix(shape=1), fix(a="x"), fix(a=1)]}
+    result, model = run_diagnosis(tmp_path, chain, WANT_11, ["one"], answers)
+    assert result.nodes == ["one"]
+    assert "If 'shape' belongs inside one of these" in model.prompts[2]
+    assert "does not write 'shape'" in model.prompts[3]
+    assert "A later step then failed: TypeError" in model.prompts[3]
+    assert "11" not in model.prompts[3]
+
+
+def test_code_is_sent_only_if_asked_for_and_is_redacted(tmp_path: Path) -> None:
+    def one(state: State) -> State:
+        owner = "someone@example.com"
+        return {"a": len(owner)}
+
+    def factory() -> Any:
+        graph = StateGraph(State)
+        graph.add_node("one", one)
+        graph.add_edge(START, "one")
+        return graph
+
+    want = {"kind": "state_value", "path": ["a"], "equals": 1}
+    _, model = run_diagnosis(tmp_path / "1", factory, want, ["one"], {"one": fix(a=1)})
+    assert not any("def one" in p for p in model.prompts)
+    result, model = run_diagnosis(
+        tmp_path / "2", factory, want, ["one"], {"one": fix(a=1)}, show_code=True
+    )
+    assert result.showed_code
+    assert "def one" not in model.prompts[0]
+    assert "def one" in model.prompts[1]
+    assert "someone@example.com" not in model.prompts[1]
+
+
+def test_nodes_without_readable_source_are_still_tested(tmp_path: Path) -> None:
+    want = {"kind": "state_value", "path": ["c"], "equals": 22}
+    result, _ = run_diagnosis(
+        tmp_path, with_subgraph, want, ["inner"], {"inner": fix(c=11)}, show_code=True
+    )
+    assert result.nodes == ["inner"]
 
 
 def asks() -> Any:

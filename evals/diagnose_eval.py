@@ -3,7 +3,7 @@
 uv run python -m evals.diagnose_eval           # recompute from saved replies, offline
 uv run python -m evals.diagnose_eval --live    # ask OpenAI for replies that are not saved yet
 
-Add --model to measure another model.
+Add --model to measure another model, and --code to also show it the source of each suspect.
 """
 
 from __future__ import annotations
@@ -43,14 +43,23 @@ from nodeproof.llm.openai import OpenAIClient
 
 REPEATS = 2
 FILE = f"diagnose-{MODEL}.json"
-GROUPS = ("tuned_on", "held_out", "held_out_2")
+GROUPS = ("tuned_on", "held_out", "held_out_2", "held_out_3", "held_out_4")
+
+
+def file_name(model: str, code: bool) -> str:
+    return f"diagnose-{model}{'-code' if code else ''}.json"
 
 
 def group_of(case_id: str) -> str:
-    """Bugs in round 2 were written to test the rule for choosing between corrections."""
+    """The held-out bugs were written in rounds, each after a change to the method.
+
+    Round 2 tests how it chooses between corrections, round 3 how it retries them, and
+    round 4 showing it the source. Only the latest round was not used to improve the method.
+    """
     if case_id in case_ids():
         return "tuned_on"
-    return "held_out" if heldout()[case_id]["round"] == 1 else "held_out_2"
+    number = heldout()[case_id]["round"]
+    return "held_out" if number == 1 else f"held_out_{number}"
 
 
 def cases_in(group: str) -> list[str]:
@@ -90,7 +99,7 @@ class Counted:
 
 
 def diagnose_case(
-    case_id: str, folder: Path, client: ModelClient, description: str | None
+    case_id: str, folder: Path, client: ModelClient, description: str | None, code: bool = False
 ) -> Diagnosis:
     case = find_case(case_id)
     build = load_build_graph(write_agent(folder, case.edits))
@@ -116,6 +125,7 @@ def diagnose_case(
         allow_tools=FAKE_TOOLS,
         live_models=True,
         extra_resumes=[] if paused else approval,
+        show_code=code,
     )
     return diagnose(lab, Counted(client, budget), description=description)
 
@@ -125,6 +135,7 @@ class Job:
     case: str
     repeat: int
     with_description: bool
+    code: bool = False
 
 
 def run_job(
@@ -139,6 +150,7 @@ def run_job(
                 Path(folder),
                 client.for_repeat(job.repeat),
                 policy() if job.with_description else None,
+                job.code,
             )
         except NodeproofError as error:
             result = str(error)
@@ -152,12 +164,13 @@ def evaluate(
     live: bool,
     workers: int,
     model: str = MODEL,
+    code: bool = False,
     progress: Callable[[str], None] = lambda text: None,
 ) -> list[tuple[Job, Diagnosis | str]]:
     """Every job runs in its own process, because replay patches the whole process."""
-    recording = RECORDINGS / f"diagnose-{model}.json"
+    recording = RECORDINGS / file_name(model, code)
     client = RecordedClient(recording, model)
-    jobs = [Job(c, r, True) for r in range(REPEATS) for c in cases]
+    jobs = [Job(c, r, True, code) for r in range(REPEATS) for c in cases]
     done = []
     with tempfile.TemporaryDirectory() as folder, ProcessPoolExecutor(workers) as pool:
         futures = []
@@ -179,7 +192,9 @@ def evaluate(
     return sorted(done, key=lambda d: (d[0].case, d[0].repeat))
 
 
-def score(done: list[tuple[Job, Diagnosis | str]], model: str = MODEL) -> dict[str, Any]:
+def score(
+    done: list[tuple[Job, Diagnosis | str]], model: str = MODEL, code: bool = False
+) -> dict[str, Any]:
     answers = right_answers()
     rows = []
     for job, result in done:
@@ -210,6 +225,7 @@ def score(done: list[tuple[Job, Diagnosis | str]], model: str = MODEL) -> dict[s
 
     return {
         "model": model,
+        "showed_code": code,
         "cases": len({r["case"] for r in rows}),
         "repeats": REPEATS,
         "diagnoses": len(rows),
@@ -251,6 +267,7 @@ def main() -> None:
     parser.add_argument("--live", action="store_true")
     parser.add_argument("--save", action="store_true", help="write the results file")
     parser.add_argument("--model", default=MODEL)
+    parser.add_argument("--code", action="store_true")
     parser.add_argument("--workers", type=int, default=4)
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
@@ -261,12 +278,13 @@ def main() -> None:
             live=True,
             workers=args.workers,
             model=args.model,
+            code=args.code,
             progress=lambda t: print(t, flush=True),
         )
     else:
-        done = evaluate(cases, live=False, workers=args.workers, model=args.model)
+        done = evaluate(cases, live=False, workers=args.workers, model=args.model, code=args.code)
     results = {
-        group: score([d for d in done if group_of(d[0].case) == group], args.model)
+        group: score([d for d in done if group_of(d[0].case) == group], args.model, args.code)
         for group in GROUPS
     }
     for name, result in results.items():
@@ -274,7 +292,9 @@ def main() -> None:
         print_report(result)
     if (args.live or args.save) and not any(r["errors"] for r in results.values()):
         text = json.dumps(results, indent=2) + "\n"
-        (RESULTS / f"diagnose-{args.model}.json").write_text(text, encoding="utf-8", newline="\n")
+        (RESULTS / file_name(args.model, args.code)).write_text(
+            text, encoding="utf-8", newline="\n"
+        )
 
 
 if __name__ == "__main__":

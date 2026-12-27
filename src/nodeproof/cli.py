@@ -347,6 +347,10 @@ def diagnose(
     live_model: Annotated[
         bool, typer.Option("--live-model", help="Let the agent call its real models.")
     ] = False,
+    show_code: Annotated[
+        bool,
+        typer.Option("--show-code", help="Also send the source of the suspected nodes to OpenAI."),
+    ] = False,
     max_calls: Annotated[
         int, typer.Option(min=1, help="Hard limit on model calls, including the agent's own.")
     ] = 25,
@@ -368,8 +372,9 @@ def diagnose(
         factory = load_factory(trace.entrypoint, root, config.paths)
         budget = CallBudget(max_calls)
         client = OpenAIClient(openai_api_key(root), config.model, budget=budget)
+        extra = "and the source of suspected nodes " if show_code else ""
         typer.echo(
-            f"Sending parts of the redacted trace to {config.model}, "
+            f"Sending parts of the redacted trace {extra}to {config.model}, "
             f"with at most {max_calls} model calls.",
             err=True,
         )
@@ -404,6 +409,7 @@ def diagnose(
             live_models=live_model,
             extra_resumes=[_read_json(p) for p in resume or []],
             repeats=repeats,
+            show_code=show_code,
             new_redactor=config.new_redactor,
         )
         result = run_diagnosis(
@@ -417,6 +423,10 @@ def diagnose(
     typer.echo(f"Model calls: {result.model_calls} of at most {result.max_model_calls}")
     if not result.nodes:
         typer.echo("Inconclusive: no single correction reliably fixed the run")
+        if not show_code:
+            typer.echo(
+                "Tip: --show-code also sends the source of suspected nodes, which often helps"
+            )
         raise typer.Exit(1)
     typer.echo(f"Node at fault: {' or '.join(result.nodes)}")
     choice = " --node NAME" if len(result.nodes) > 1 else ""

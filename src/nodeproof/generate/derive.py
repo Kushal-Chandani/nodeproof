@@ -26,7 +26,9 @@ def checks_from(correction: Correction, step: Step) -> Expectation | None:
     for tool, args in correction.tool_args.items():
         call = next(c for c in step.calls if c.kind == "tool" and c.name == tool)
         before = tool_arguments(call)
-        changed = {k: v for k, v in args.items() if not same(before.get(k), v)}
+        changed = {
+            k: v for k, v in args.items() if not same(before.get(k), v) and not _is_wording(v)
+        }
         if changed:
             checks.append(ToolCalled(tool=tool, args=changed))
     if correction.route and sorted(correction.route) != sorted(step.last.route or []):

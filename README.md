@@ -176,6 +176,9 @@ and you confirm them. A corrected run can need answers that were never recorded.
 and tells you what to allow: `--allow-tool NAME` really runs that tool, and `--live-model` lets
 your agent call its real models. `--max-calls` is a hard limit on model calls.
 
+If the diagnosis cannot tell, try `--show-code`. It also sends OpenAI the source of the suspected
+nodes, so that the model knows which names and values your code uses.
+
 If you already know which node is at fault, skip this step and use `--node` in the next one.
 
 **7. Write the test.**
@@ -230,7 +233,7 @@ application code.
 |---|---|
 | `nodeproof capture [GRAPH] --input FILE [--resume FILE]...` | Run the agent and save a redacted recording |
 | `nodeproof verify RUN_ID [--allow-tool NAME]...` | Replay offline and compare the outcome |
-| `nodeproof diagnose RUN_ID [--expect FILE] [--allow-tool NAME]... [--live-model] [--max-calls N]` | Find the node at fault by experiment |
+| `nodeproof diagnose RUN_ID [--expect FILE] [--allow-tool NAME]... [--live-model] [--show-code] [--max-calls N]` | Find the node at fault by experiment |
 | `nodeproof generate RUN_ID [--node NAME] [--expect FILE] [--live]` | Write a test, after you confirm what it checks |
 | `nodeproof verify TEST_FILE [--fixed-ref REF \| --fixed-path DIR]` | Check that a test fails now and passes once fixed |
 | `nodeproof mark RUN_ID --note TEXT` | Label a run as a failure, and say what should have happened |
@@ -299,7 +302,8 @@ flowchart LR
 - **Diagnosis** tests up to five suspects. For each, the model sees what that node knew and what
   simple rules noticed about it, but not what the right outcome was. It says what the node should
   have done, or that it did its job. nodeproof then continues the run from the checkpoint before
-  the node, with the correction and without. If the run also comes out right without it, the
+  the node, with the correction and without. If a later step crashes, or the correction does not
+  fit, the model gets up to two more tries, and is told only what went wrong. If the run also comes out right without it, the
   experiment proves nothing and is reported as inconclusive. When a real model is involved, each
   side runs three times. If several corrections work every time, there are two clues to the right
   one. A later node can hide a mistake, so the earliest is likely. The model's own first answer,
@@ -320,48 +324,46 @@ this one.
 
 ### Finding the node at fault
 
-Each bug was diagnosed twice. The baseline is the same model's own first answer, given the same
-trace, description, and expected outcome, but no experiments.
+There are 42 bugs: the ten demo bugs, and 32 more that were written in four rounds to test changes
+to the method. Each was diagnosed twice. The baseline is the same model's own first answer, given
+the same trace, description, and expected outcome, but no experiments and no code.
 
-| `gpt-6-luna`, the default | nodeproof | Just asking the model |
-|---|---|---|
-| **Ten demo bugs, used to improve the method** | | |
-| Right node named | 16 of 20 | 20 of 20 |
-| Two nodes named, one of them right | 2 of 20 | - |
-| Only a wrong node named | 0 of 20 | 0 of 20 |
-| Inconclusive | 2 of 20 | 0 of 20 |
-| **Sixteen held-out bugs** | | |
-| Right node named | 30 of 32 | 31 of 32 |
-| Only a wrong node named | 0 of 32 | 1 of 32 |
-| Inconclusive | 2 of 32 | 0 of 32 |
+| All 84 diagnoses | Right node | Two named, one right | Only a wrong node | Cannot tell |
+|---|---|---|---|---|
+| **`gpt-6-luna`, the default** | 60 | 3 | 0 | 21 |
+| with `--show-code` | 70 | 2 | 4 | 8 |
+| just asking the model | 80 | - | 4 | - |
+| **`gpt-5.4-nano`, a weaker model** | 42 | 3 | 2 | 37 |
+| with `--show-code` | 47 | 2 | 10 | 25 |
+| just asking the model | 54 | - | 30 | - |
 
-The same bugs with a weaker model:
+The last round of eight bugs was written after every change was final, so it is the fairest test,
+and the hardest:
 
-| `gpt-5.4-nano` | nodeproof | Just asking the model |
-|---|---|---|
-| **Ten demo bugs** | | |
-| Right node named | 14 of 20 | 15 of 20 |
-| Only a wrong node named | 0 of 20 | 5 of 20 |
-| Inconclusive | 6 of 20 | 0 of 20 |
-| **Sixteen held-out bugs** | | |
-| Right node named | 19 of 32 | 17 of 32 |
-| Two nodes named, one of them right | 1 of 32 | - |
-| Only a wrong node named | 0 of 32 | 15 of 32 |
-| Inconclusive | 12 of 32 | 0 of 32 |
+| Last round, 16 diagnoses | Right node | Two named, one right | Only a wrong node | Cannot tell |
+|---|---|---|---|---|
+| **`gpt-6-luna`** | 7 | 1 | 0 | 8 |
+| with `--show-code` | 8 | 0 | 4 | 4 |
+| just asking the model | 13 | - | 3 | - |
+| **`gpt-5.4-nano`** | 5 | 1 | 1 | 9 |
+| with `--show-code` | 5 | 0 | 6 | 5 |
+| just asking the model | 8 | - | 8 | - |
 
-- **The experiments do not find the right node more often than just asking a good model.** What
-  they change is the misses. nodeproof says that it cannot tell, or names two nodes, where the
-  model alone names a wrong one. That matters more with a weaker model.
-- **What the default model missed:** nodeproof could not settle a crash on an undelivered order,
-  or a wrong status in the final reply (both times each), because the suggested corrections did
-  not fix the run. The model alone got the wrong status wrong once.
-- **Naming two nodes came from these results.** nodeproof used to name the earliest node whose
-  correction worked. That was wrong twice with `gpt-6-luna`: a manager approved a smaller refund,
-  and correcting an earlier node to the same amount also fixed the run. Trusting the model's first
-  answer instead was wrong once with `gpt-5.4-nano`, on a held-out bug. So "only a wrong node: 0"
-  describes these 104 diagnoses, and is not a promise. The rule was chosen after seeing them.
-- Eight of the held-out bugs were written after the prompts were final, and eight more to test how
-  nodeproof chooses between corrections. No prompt was changed because of any of them.
+- **The experiments do not find the right node more often than just asking.** They are stricter: a
+  node is named only if a correction for it was run and worked, with a control. That gives you
+  evidence and a test, and fewer wrong answers from a weaker model.
+- **"Cannot tell" mostly means that the model blamed the right node, but could not say exactly what
+  it should have written.** Without the code it has to guess names, such as `order_not_found`.
+  `--show-code` fixes many of these.
+- **`--show-code` also gives more wrong answers.** With `gpt-6-luna`, all four are two bugs in which
+  one node saves a value under a name that the next node does not read. Changing either node fixes
+  that. The answer key names the first, and the model chose the second. With `gpt-5.4-nano` there
+  are other wrong answers too, so use it with a good model.
+- **What stays unsolved:** a node that crashed before it called a tool, because a correction cannot
+  add the call. Also a node whose mistake the model does not see.
+- **Naming two nodes came from these results.** Always naming the earliest node whose correction
+  worked was wrong twice with `gpt-6-luna`. Trusting the model's first answer instead was wrong
+  once with `gpt-5.4-nano`.
 - An earlier measurement with `gemini-3.5-flash-lite`, on the first 18 bugs, named the right node
   29 of 36 times and never a wrong one. Asking that model directly was right 27 of 36 times. The
   [old results](https://github.com/Kushal-Chandani/nodeproof/tree/a511a77/evals/results) are in
@@ -369,7 +371,7 @@ The same bugs with a weaker model:
 
 ```bash
 uv run python -m evals.diagnose_eval
-uv run python -m evals.diagnose_eval --model gpt-5.4-nano
+uv run python -m evals.diagnose_eval --model gpt-5.4-nano --code
 ```
 
 ### Which bugs can it write a test for?
@@ -419,6 +421,8 @@ uv run python -m evals.judge_eval --reasons
   OpenAI not to store the response. OpenAI may still
   [keep it for up to 30 days](https://developers.openai.com/api/docs/guides/your-data) to check for
   abuse. It says it does not train on API data unless you opt in.
+- **Your source code is sent only if you use `diagnose --show-code`.** It sends the functions of up
+  to five suspected nodes, redacted in the same way.
 - **Trace text is treated as untrusted.** It can contain text from your customers or from web pages.
   It reaches the model only as marked data, tests only as escaped literals, and pull requests only as
   inline code. A model that reads hostile text can still be misled, which is why experiments and
@@ -436,6 +440,8 @@ uv run python -m evals.judge_eval --reasons
   time.
 - A correction can fix the run for the wrong reason, so a wrong node can still be named. Read the
   correction before you trust the verdict.
+- If two nodes disagree, for example about the name of a field, either one can be named.
+- A node that crashed before it called a tool is often inconclusive.
 - Diagnosis finds a single node. If two nodes must both be fixed, it is inconclusive.
 - If a node runs several times, only its last run is corrected and tested.
 - A bug inside a tool, or in the graph's wiring between nodes that make no choice, is not found.

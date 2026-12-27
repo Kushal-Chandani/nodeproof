@@ -132,6 +132,8 @@ After each phase: run tests, ruff and mypy; show real output; commit locally; st
 
 **Choosing between corrections (December 2026):** the earliest fix is no longer always chosen. If the model's first answer also works and is a different node, both are named. Neither rule alone was right every time across two models. Eight held-out bugs were added to test this. The README has the results.
 
+**"Cannot tell" (December 2026):** corrections of a tool call and of state are now applied together, a useless route no longer spoils a correction, and there are two retries. On unseen bugs that alone changed nothing. The opt-in `--show-code` did: 21 inconclusive diagnoses became 8 with `gpt-6-luna`, with 4 wrong ones on ambiguous bugs.
+
 **6. Pull request.** Dry run by default; real PR only after confirmation. File allowlist: test, fixture, evidence. `gh` and `git` run with argument lists, never a shell, and the body goes through a file. Trace text is escaped, length-limited, and has mentions and links disabled. Tested with malicious traces against fake `gh`.
 
 **7. Release.** README, `nodeproof demo`, CONTRIBUTING, CI, built wheel installed in a clean environment. Not published.

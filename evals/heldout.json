@@ -534,5 +534,526 @@
     "answer": "decide",
     "why": "caps the amount at the approval limit, so nobody is asked",
     "round": 2
+  },
+  {
+    "case": {
+      "id": "h17",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-917",
+          "customer_id": "CUST-2",
+          "message": "Please refund ORD-2001, I changed my mind.",
+          "today": "2026-03-10"
+        },
+        "approval": {
+          "approved": false
+        },
+        "expected": {
+          "resolution": "approval_rejected",
+          "refunds": [],
+          "approvals_requested": 1
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "state[\"decision\"][\"action\"] == \"deny\"",
+          "new": "state[\"decision\"][\"action\"] == \"refund\""
+        }
+      ]
+    },
+    "answer": "reply",
+    "why": "says denied by the policy when a person rejected the refund",
+    "round": 3
+  },
+  {
+    "case": {
+      "id": "h18",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-918",
+          "customer_id": "CUST-1",
+          "message": "Please refund ORD-1001, it does not work.",
+          "today": "2026-03-10"
+        },
+        "approval": null,
+        "expected": {
+          "resolution": "refunded",
+          "refunds": [
+            {
+              "order_id": "ORD-1001",
+              "amount_cents": 4000
+            }
+          ],
+          "approvals_requested": 0
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "age.days <= rules[\"window_days\"]",
+          "new": "age.days <= rules[\"window\"]"
+        }
+      ]
+    },
+    "answer": "check_policy",
+    "why": "reads a policy field that does not exist",
+    "round": 3
+  },
+  {
+    "case": {
+      "id": "h19",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-919",
+          "customer_id": "CUST-1",
+          "message": "I want a refund for ORD-1002, wrong colour.",
+          "today": "2026-03-10"
+        },
+        "approval": null,
+        "expected": {
+          "resolution": "refunded",
+          "refunds": [
+            {
+              "order_id": "ORD-1002",
+              "amount_cents": 2500
+            }
+          ],
+          "approvals_requested": 0
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "state[\"policy\"][\"approval_threshold_cents\"]:",
+          "new": "state[\"policy\"][\"approval_limit_cents\"]:"
+        }
+      ]
+    },
+    "answer": "decide",
+    "why": "reads an approval limit that does not exist",
+    "round": 3
+  },
+  {
+    "case": {
+      "id": "h20",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-920",
+          "customer_id": "CUST-1",
+          "message": "Please refund ORD-9999.",
+          "today": "2026-03-10"
+        },
+        "approval": null,
+        "expected": {
+          "resolution": "order_not_found",
+          "refunds": [],
+          "approvals_requested": 0
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "elif not state.get(\"order\"):",
+          "new": "elif not state[\"order\"][\"order_id\"]:"
+        }
+      ]
+    },
+    "answer": "reply",
+    "why": "crashes when there is no order",
+    "round": 3
+  },
+  {
+    "case": {
+      "id": "h21",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-921",
+          "customer_id": "CUST-2",
+          "message": "Please refund ORD-2001, the lamps are too bright.",
+          "today": "2026-03-10"
+        },
+        "approval": {
+          "approved": true
+        },
+        "expected": {
+          "resolution": "refunded",
+          "refunds": [
+            {
+              "order_id": "ORD-2001",
+              "amount_cents": 25000
+            }
+          ],
+          "approvals_requested": 1
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "answer.get(\"amount_cents\", proposed)",
+          "new": "answer[\"amount_cents\"]"
+        }
+      ]
+    },
+    "answer": "approval",
+    "why": "crashes when the approver gives no amount",
+    "round": 3
+  },
+  {
+    "case": {
+      "id": "h22",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-922",
+          "customer_id": "CUST-1",
+          "message": "Refund ORD-1001 please, it arrived late.",
+          "today": "2026-03-10"
+        },
+        "approval": null,
+        "expected": {
+          "resolution": "refunded",
+          "refunds": [
+            {
+              "order_id": "ORD-1001",
+              "amount_cents": 4000
+            }
+          ],
+          "approvals_requested": 0
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "\"delivered_on\": record[\"delivered_on\"]",
+          "new": "\"delivered_on\": record[\"delivered_on\"][:7]"
+        }
+      ]
+    },
+    "answer": "lookup_order",
+    "why": "cuts the day off the delivery date",
+    "round": 3
+  },
+  {
+    "case": {
+      "id": "h23",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-923",
+          "customer_id": "CUST-1",
+          "message": "I would like my money back for ORD-1002.",
+          "today": "2026-03-10"
+        },
+        "approval": null,
+        "expected": {
+          "resolution": "refunded",
+          "refunds": [
+            {
+              "order_id": "ORD-1002",
+              "amount_cents": 2500
+            }
+          ],
+          "approvals_requested": 0
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "approval = state.get(\"approval\", {})",
+          "new": "approval = state[\"approval\"]"
+        }
+      ]
+    },
+    "answer": "issue_refund",
+    "why": "crashes when no approval was needed",
+    "round": 3
+  },
+  {
+    "case": {
+      "id": "h24",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-924",
+          "customer_id": "CUST-1",
+          "message": "Do you also sell garden chairs?",
+          "today": "2026-03-10"
+        },
+        "approval": null,
+        "expected": {
+          "resolution": "answered",
+          "refunds": [],
+          "approvals_requested": 0
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "if state[\"category\"] != \"refund\":",
+          "new": "if state[\"category\"] == \"other\":"
+        }
+      ]
+    },
+    "answer": "reply",
+    "why": "treats a question as a refund without an order",
+    "round": 3
+  },
+  {
+    "case": {
+      "id": "h25",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-925",
+          "customer_id": "CUST-5",
+          "message": "Please refund ORD-5001, I never used it.",
+          "today": "2026-03-10"
+        },
+        "approval": null,
+        "expected": {
+          "resolution": "denied",
+          "refunds": [],
+          "approvals_requested": 0
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "            resolution = \"denied\"",
+          "new": "            resolution = \"answered\""
+        }
+      ]
+    },
+    "answer": "reply",
+    "why": "reports a denied refund as an answered question",
+    "round": 4
+  },
+  {
+    "case": {
+      "id": "h26",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-926",
+          "customer_id": "CUST-1",
+          "message": "Refund ORD-1001 please, the box was empty.",
+          "today": "2026-03-10"
+        },
+        "approval": null,
+        "expected": {
+          "resolution": "refunded",
+          "refunds": [
+            {
+              "order_id": "ORD-1001",
+              "amount_cents": 4000
+            }
+          ],
+          "approvals_requested": 0
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "date.fromisoformat(state[\"today\"]) - date.fromisoformat(delivered_on)",
+          "new": "date.fromisoformat(state[\"today\"]) - delivered_on"
+        }
+      ]
+    },
+    "answer": "check_policy",
+    "why": "subtracts a text from a date",
+    "round": 4
+  },
+  {
+    "case": {
+      "id": "h27",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-927",
+          "customer_id": "CUST-2",
+          "message": "I want a refund for ORD-2001, they flicker.",
+          "today": "2026-03-10"
+        },
+        "approval": {
+          "approved": true,
+          "amount_cents": 18000
+        },
+        "expected": {
+          "resolution": "refunded",
+          "refunds": [
+            {
+              "order_id": "ORD-2001",
+              "amount_cents": 18000
+            }
+          ],
+          "approvals_requested": 1
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "\"approved\": answer[\"approved\"],\n                \"amount_cents\": answer.get(\"amount_cents\", proposed)",
+          "new": "\"approved\": answer[\"approved\"],\n                \"amount\": answer.get(\"amount_cents\", proposed)"
+        }
+      ]
+    },
+    "answer": "approval",
+    "why": "saves the approved amount under a name nothing reads",
+    "round": 4
+  },
+  {
+    "case": {
+      "id": "h28",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-928",
+          "customer_id": "CUST-1",
+          "message": "Please refund ORD-1002, it is torn.",
+          "today": "2026-03-10"
+        },
+        "approval": null,
+        "expected": {
+          "resolution": "refunded",
+          "refunds": [
+            {
+              "order_id": "ORD-1002",
+              "amount_cents": 2500
+            }
+          ],
+          "approvals_requested": 0
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "return {\"policy\": {**rules, \"eligible\": eligible}}",
+          "new": "return {\"policy\": {**rules, \"allowed\": eligible}}"
+        }
+      ]
+    },
+    "answer": "check_policy",
+    "why": "saves eligibility under a name nothing reads",
+    "round": 4
+  },
+  {
+    "case": {
+      "id": "h29",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-929",
+          "customer_id": "CUST-1",
+          "message": "My money back for ORD-1001 please.",
+          "today": "2026-03-10"
+        },
+        "approval": null,
+        "expected": {
+          "resolution": "refunded",
+          "refunds": [
+            {
+              "order_id": "ORD-1001",
+              "amount_cents": 4000
+            }
+          ],
+          "approvals_requested": 0
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "return {\"refund\": refund}",
+          "new": "return {}"
+        }
+      ]
+    },
+    "answer": "issue_refund",
+    "why": "does not save that the refund was made",
+    "round": 4
+  },
+  {
+    "case": {
+      "id": "h30",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-930",
+          "customer_id": "CUST-1",
+          "message": "Can you tell me about your delivery times?",
+          "today": "2026-03-10"
+        },
+        "approval": null,
+        "expected": {
+          "resolution": "answered",
+          "refunds": [],
+          "approvals_requested": 0
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "\"category\": answer[\"category\"],",
+          "new": "\"category\": \"refund\","
+        }
+      ]
+    },
+    "answer": "classify",
+    "why": "treats every message as a refund request",
+    "round": 4
+  },
+  {
+    "case": {
+      "id": "h31",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-931",
+          "customer_id": "CUST-3",
+          "message": "Please refund ORD-3001, the lid is cracked.",
+          "today": "2026-03-10"
+        },
+        "approval": null,
+        "expected": {
+          "resolution": "refunded",
+          "refunds": [
+            {
+              "order_id": "ORD-3001",
+              "amount_cents": 6000
+            }
+          ],
+          "approvals_requested": 0
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "\"item_cents\": record[\"item_cents\"]",
+          "new": "\"item_cents\": record[\"item_cents\"] / 100"
+        }
+      ]
+    },
+    "answer": "lookup_order",
+    "why": "saves the price in euros, not cents",
+    "round": 4
+  },
+  {
+    "case": {
+      "id": "h32",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-932",
+          "customer_id": "CUST-1",
+          "message": "Please refund ORD-7777.",
+          "today": "2026-03-10"
+        },
+        "approval": null,
+        "expected": {
+          "resolution": "order_not_found",
+          "refunds": [],
+          "approvals_requested": 0
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "            return {\"order\": None}",
+          "new": "            return {\"order\": {}[\"order\"]}"
+        }
+      ]
+    },
+    "answer": "lookup_order",
+    "why": "crashes when the order is not found",
+    "round": 4
   }
 ]

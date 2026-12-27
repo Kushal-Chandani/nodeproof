@@ -50,6 +50,8 @@ class Lab:
     extra_resumes: list[Any] = field(default_factory=list)
     """Answers for pauses that the recorded run never reached."""
     repeats: int = 3
+    show_code: bool = False
+    """Send the source of each suspect to the model that corrects it."""
     new_redactor: Callable[[], Redactor] = Redactor
 
     def run(self, step: Step, correction: Correction | None, *, fresh: bool = False) -> Trial:
@@ -68,9 +70,7 @@ class Lab:
                 trial.problem = str(error)
                 break
             trial.live_model |= any(c.kind == "model" and c.origin == "live" for c in record.calls)
-            if record.error and record.executions:
-                where = _crashed_node(record)
-                trial.crash = f"{render_error(record.error)} in {where!r}"
+            trial.crash = _describe_crash(record)
             # A crashed run is never right, even if an early step already wrote the right value.
             result = False if record.error else verdict(self.expectation, record)
             if result is None:
@@ -99,7 +99,7 @@ class Lab:
             new_redactor=self.new_redactor,
         )
         answers = recorded.resumes[sum(e.status == "interrupted" for e in before) :]
-        if correction is not None and correction.output is not None:
+        if correction is not None and correction.replaces_node:
             # The node will not pause, so nobody may use up the answers meant for it.
             start = step.answers_before - sum(e.status == "interrupted" for e in before)
             answers = answers[:start] + answers[start + len(step.answers) :]
@@ -131,12 +131,14 @@ class Lab:
         )
 
 
-def _crashed_node(record: RunRecord) -> str:
-    """Nodes can run in parallel, so the last one to start may not be the one that failed."""
-    error = record.error
-    failed = [
-        e.node
+def _describe_crash(record: RunRecord) -> str | None:
+    """Every crash in the last step, in a fixed order. Parallel nodes can fail in any order."""
+    if record.error is None:
+        return None
+    last = max((e.step for e in record.executions), default=None)
+    crashes = sorted(
+        f"{render_error(e.error)} in {e.node!r}"
         for e in record.executions
-        if e.error and error and (e.error.type, e.error.message) == (error.type, error.message)
-    ]
-    return min(failed) if failed else record.executions[-1].node
+        if e.step == last and e.error
+    )
+    return ", and ".join(crashes) or render_error(record.error)

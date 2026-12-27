@@ -120,7 +120,7 @@ those replies may no longer apply, and the test tells you so. To collect new one
 ```bash
 uv run python -m evals.judge_eval --live       # 104 requests
 uv run python -m evals.generate_eval --live    # about 50 requests
-uv run python -m evals.diagnose_eval --live    # about 300 requests, add --model for another model
+uv run python -m evals.diagnose_eval --live    # about 500 requests, see --help for options
 uv run python -m evals.demo_replies            # copies the replies that `nodeproof demo` uses
 ```
 

@@ -34,8 +34,9 @@ from nodeproof.llm.base import ModelReply
 def test_published_accuracy_can_be_reproduced(path: Path, group: str) -> None:
     published = json.loads(path.read_text(encoding="utf-8"))[group]
     model = published["model"]
-    done = evaluate(cases_in(group), live=False, workers=3, model=model)
-    assert score(done, model) == published
+    code = published["showed_code"]
+    done = evaluate(cases_in(group), live=False, workers=3, model=model, code=code)
+    assert score(done, model, code) == published
     assert published["errors"] == 0
 
 
