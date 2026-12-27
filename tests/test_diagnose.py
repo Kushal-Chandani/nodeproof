@@ -129,16 +129,35 @@ def status(result: Diagnosis) -> dict[str, str]:
 
 
 def test_the_earliest_node_that_fixes_the_run_wins(tmp_path: Path) -> None:
-    # Every node can hide the mistake, and the last one is suspected most.
-    answers = {"one": fix(a=1), "two": fix(b=10), "three": fix(c=11)}
+    # "two" can hide the mistake. "three" is suspected most, but did its job.
+    answers = {"one": fix(a=1), "two": fix(b=10)}
     result, _ = run_diagnosis(tmp_path, chain, WANT_11, ["three", "two", "one"], answers)
     assert result.nodes == ["one"]
-    assert status(result) == {"one": "fixed", "two": "fixed", "three": "fixed"}
+    assert status(result) == {"one": "fixed", "two": "fixed", "three": "already_correct"}
     assert result.ranking == ["one", "two", "three"]
-    for suspect in result.suspects:
+    assert result.warnings == []
+    for suspect in result.suspects[:2]:
         assert suspect.corrected
         assert suspect.control
         assert (suspect.corrected.passed, suspect.control.passed) == (1, 0)
+
+
+def test_two_nodes_are_named_if_the_model_and_the_order_disagree(tmp_path: Path) -> None:
+    answers = {"one": fix(a=1), "two": fix(b=10), "three": fix(c=11)}
+    result, _ = run_diagnosis(tmp_path, chain, WANT_11, ["two", "three", "one"], answers)
+    assert result.nodes == ["two", "one"]
+    assert result.ranking == ["one", "two", "three"]
+    assert len(result.warnings) == 1
+    assert "suspected two first, but one ran earlier" in result.warnings[0]
+    assert result.correction_for("one")
+    assert result.correction_for("two")
+
+
+def test_the_models_first_answer_needs_a_correction_that_works(tmp_path: Path) -> None:
+    answers = {"one": fix(a=1), "two": fix(b=11), "three": fix(c=11)}
+    result, _ = run_diagnosis(tmp_path, chain, WANT_11, ["two", "three", "one"], answers)
+    assert status(result)["two"] == "not_fixed"
+    assert result.nodes == ["one"]
 
 
 def test_no_working_correction_is_inconclusive(tmp_path: Path) -> None:

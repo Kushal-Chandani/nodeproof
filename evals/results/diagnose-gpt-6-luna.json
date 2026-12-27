@@ -9,7 +9,8 @@
       "top1": 16,
       "top3": 20,
       "inconclusive": 2,
-      "wrong": 2
+      "named_several": 2,
+      "wrong": 0
     },
     "asking_directly": {
       "top1": 20,
@@ -203,6 +204,7 @@
         "repeat": 0,
         "right_answer": "approval",
         "nodeproof": [
+          "approval",
           "decide"
         ],
         "statuses": {
@@ -228,6 +230,7 @@
         "repeat": 1,
         "right_answer": "approval",
         "nodeproof": [
+          "approval",
           "decide"
         ],
         "statuses": {
@@ -491,6 +494,7 @@
       "top1": 14,
       "top3": 16,
       "inconclusive": 2,
+      "named_several": 0,
       "wrong": 0
     },
     "asking_directly": {
@@ -865,6 +869,414 @@
         "baseline_top1": true,
         "baseline_top3": true,
         "model_calls": 10
+      }
+    ]
+  },
+  "held_out_2": {
+    "model": "gpt-6-luna",
+    "cases": 8,
+    "repeats": 2,
+    "diagnoses": 16,
+    "errors": 0,
+    "nodeproof": {
+      "top1": 16,
+      "top3": 16,
+      "inconclusive": 0,
+      "named_several": 0,
+      "wrong": 0
+    },
+    "asking_directly": {
+      "top1": 16,
+      "top3": 16
+    },
+    "rows": [
+      {
+        "case": "h09",
+        "repeat": 0,
+        "right_answer": "lookup_order",
+        "nodeproof": [
+          "lookup_order"
+        ],
+        "statuses": {
+          "lookup_order": "fixed",
+          "reply": "not_tested",
+          "issue_refund": "not_fixed",
+          "decide": "already_correct",
+          "classify": "already_correct",
+          "check_policy": "already_correct"
+        },
+        "top1": true,
+        "top3": true,
+        "asking_directly": [
+          "lookup_order"
+        ],
+        "baseline_top1": true,
+        "baseline_top3": true,
+        "model_calls": 18
+      },
+      {
+        "case": "h09",
+        "repeat": 1,
+        "right_answer": "lookup_order",
+        "nodeproof": [
+          "lookup_order"
+        ],
+        "statuses": {
+          "lookup_order": "fixed",
+          "reply": "not_tested",
+          "issue_refund": "not_fixed",
+          "decide": "already_correct",
+          "classify": "already_correct",
+          "check_policy": "already_correct"
+        },
+        "top1": true,
+        "top3": true,
+        "asking_directly": [
+          "lookup_order"
+        ],
+        "baseline_top1": true,
+        "baseline_top3": true,
+        "model_calls": 18
+      },
+      {
+        "case": "h10",
+        "repeat": 0,
+        "right_answer": "check_policy",
+        "nodeproof": [
+          "check_policy"
+        ],
+        "statuses": {
+          "check_policy": "fixed",
+          "lookup_order": "not_tested",
+          "decide": "already_correct",
+          "issue_refund": "already_correct",
+          "reply": "already_correct",
+          "classify": "already_correct"
+        },
+        "top1": true,
+        "top3": true,
+        "asking_directly": [
+          "check_policy"
+        ],
+        "baseline_top1": true,
+        "baseline_top3": true,
+        "model_calls": 18
+      },
+      {
+        "case": "h10",
+        "repeat": 1,
+        "right_answer": "check_policy",
+        "nodeproof": [
+          "check_policy"
+        ],
+        "statuses": {
+          "check_policy": "fixed",
+          "lookup_order": "not_tested",
+          "decide": "already_correct",
+          "issue_refund": "already_correct",
+          "reply": "already_correct",
+          "classify": "already_correct"
+        },
+        "top1": true,
+        "top3": true,
+        "asking_directly": [
+          "check_policy"
+        ],
+        "baseline_top1": true,
+        "baseline_top3": true,
+        "model_calls": 18
+      },
+      {
+        "case": "h11",
+        "repeat": 0,
+        "right_answer": "decide",
+        "nodeproof": [
+          "decide"
+        ],
+        "statuses": {
+          "decide": "fixed",
+          "issue_refund": "fixed",
+          "reply": "not_tested",
+          "lookup_order": "not_fixed",
+          "classify": "already_correct",
+          "check_policy": "already_correct"
+        },
+        "top1": true,
+        "top3": true,
+        "asking_directly": [
+          "decide"
+        ],
+        "baseline_top1": true,
+        "baseline_top3": true,
+        "model_calls": 18
+      },
+      {
+        "case": "h11",
+        "repeat": 1,
+        "right_answer": "decide",
+        "nodeproof": [
+          "decide"
+        ],
+        "statuses": {
+          "decide": "fixed",
+          "issue_refund": "fixed",
+          "reply": "not_tested",
+          "classify": "already_correct",
+          "lookup_order": "already_correct",
+          "check_policy": "already_correct"
+        },
+        "top1": true,
+        "top3": true,
+        "asking_directly": [
+          "decide"
+        ],
+        "baseline_top1": true,
+        "baseline_top3": true,
+        "model_calls": 18
+      },
+      {
+        "case": "h12",
+        "repeat": 0,
+        "right_answer": "issue_refund",
+        "nodeproof": [
+          "issue_refund"
+        ],
+        "statuses": {
+          "issue_refund": "fixed",
+          "reply": "not_tested",
+          "lookup_order": "not_fixed",
+          "classify": "already_correct",
+          "check_policy": "already_correct",
+          "decide": "already_correct"
+        },
+        "top1": true,
+        "top3": true,
+        "asking_directly": [
+          "issue_refund"
+        ],
+        "baseline_top1": true,
+        "baseline_top3": true,
+        "model_calls": 12
+      },
+      {
+        "case": "h12",
+        "repeat": 1,
+        "right_answer": "issue_refund",
+        "nodeproof": [
+          "issue_refund"
+        ],
+        "statuses": {
+          "issue_refund": "fixed",
+          "reply": "not_tested",
+          "classify": "already_correct",
+          "lookup_order": "already_correct",
+          "check_policy": "already_correct",
+          "decide": "already_correct"
+        },
+        "top1": true,
+        "top3": true,
+        "asking_directly": [
+          "issue_refund"
+        ],
+        "baseline_top1": true,
+        "baseline_top3": true,
+        "model_calls": 12
+      },
+      {
+        "case": "h13",
+        "repeat": 0,
+        "right_answer": "approval",
+        "nodeproof": [
+          "approval"
+        ],
+        "statuses": {
+          "approval": "fixed",
+          "issue_refund": "fixed",
+          "decide": "not_tested",
+          "reply": "not_tested",
+          "lookup_order": "not_fixed",
+          "classify": "already_correct",
+          "check_policy": "already_correct"
+        },
+        "top1": true,
+        "top3": true,
+        "asking_directly": [
+          "approval"
+        ],
+        "baseline_top1": true,
+        "baseline_top3": true,
+        "model_calls": 18
+      },
+      {
+        "case": "h13",
+        "repeat": 1,
+        "right_answer": "approval",
+        "nodeproof": [
+          "approval"
+        ],
+        "statuses": {
+          "approval": "fixed",
+          "issue_refund": "fixed",
+          "decide": "not_tested",
+          "reply": "not_tested",
+          "lookup_order": "not_fixed",
+          "classify": "already_correct",
+          "check_policy": "already_correct"
+        },
+        "top1": true,
+        "top3": true,
+        "asking_directly": [
+          "approval"
+        ],
+        "baseline_top1": true,
+        "baseline_top3": true,
+        "model_calls": 18
+      },
+      {
+        "case": "h14",
+        "repeat": 0,
+        "right_answer": "approval",
+        "nodeproof": [
+          "approval"
+        ],
+        "statuses": {
+          "approval": "fixed",
+          "check_policy": "not_tested",
+          "reply": "not_tested",
+          "issue_refund": "not_fixed",
+          "decide": "already_correct",
+          "classify": "already_correct",
+          "lookup_order": "already_correct"
+        },
+        "top1": true,
+        "top3": true,
+        "asking_directly": [
+          "approval"
+        ],
+        "baseline_top1": true,
+        "baseline_top3": true,
+        "model_calls": 12
+      },
+      {
+        "case": "h14",
+        "repeat": 1,
+        "right_answer": "approval",
+        "nodeproof": [
+          "approval"
+        ],
+        "statuses": {
+          "approval": "fixed",
+          "check_policy": "not_tested",
+          "reply": "not_tested",
+          "issue_refund": "not_fixed",
+          "lookup_order": "not_fixed",
+          "decide": "already_correct",
+          "classify": "already_correct"
+        },
+        "top1": true,
+        "top3": true,
+        "asking_directly": [
+          "approval"
+        ],
+        "baseline_top1": true,
+        "baseline_top3": true,
+        "model_calls": 12
+      },
+      {
+        "case": "h15",
+        "repeat": 0,
+        "right_answer": "lookup_order",
+        "nodeproof": [
+          "lookup_order"
+        ],
+        "statuses": {
+          "lookup_order": "fixed",
+          "check_policy": "not_tested",
+          "decide": "already_correct",
+          "issue_refund": "already_correct",
+          "reply": "already_correct",
+          "classify": "already_correct"
+        },
+        "top1": true,
+        "top3": true,
+        "asking_directly": [
+          "lookup_order"
+        ],
+        "baseline_top1": true,
+        "baseline_top3": true,
+        "model_calls": 18
+      },
+      {
+        "case": "h15",
+        "repeat": 1,
+        "right_answer": "lookup_order",
+        "nodeproof": [
+          "lookup_order"
+        ],
+        "statuses": {
+          "lookup_order": "fixed",
+          "check_policy": "not_tested",
+          "decide": "already_correct",
+          "issue_refund": "already_correct",
+          "reply": "already_correct",
+          "classify": "already_correct"
+        },
+        "top1": true,
+        "top3": true,
+        "asking_directly": [
+          "lookup_order"
+        ],
+        "baseline_top1": true,
+        "baseline_top3": true,
+        "model_calls": 18
+      },
+      {
+        "case": "h16",
+        "repeat": 0,
+        "right_answer": "decide",
+        "nodeproof": [
+          "decide"
+        ],
+        "statuses": {
+          "decide": "fixed",
+          "reply": "not_tested",
+          "check_policy": "not_fixed",
+          "classify": "already_correct",
+          "lookup_order": "already_correct",
+          "issue_refund": "already_correct"
+        },
+        "top1": true,
+        "top3": true,
+        "asking_directly": [
+          "decide"
+        ],
+        "baseline_top1": true,
+        "baseline_top3": true,
+        "model_calls": 12
+      },
+      {
+        "case": "h16",
+        "repeat": 1,
+        "right_answer": "decide",
+        "nodeproof": [
+          "decide"
+        ],
+        "statuses": {
+          "decide": "fixed",
+          "reply": "not_tested",
+          "check_policy": "not_fixed",
+          "classify": "already_correct",
+          "lookup_order": "already_correct",
+          "issue_refund": "already_correct"
+        },
+        "top1": true,
+        "top3": true,
+        "asking_directly": [
+          "decide"
+        ],
+        "baseline_top1": true,
+        "baseline_top3": true,
+        "model_calls": 15
       }
     ]
   }

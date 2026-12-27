@@ -11,20 +11,31 @@ from typing import Any
 import pytest
 
 from evals.demo_replies import PATH, Collector
-from evals.diagnose_eval import FILE, diagnose_case, evaluate, find_case, heldout, score
+from evals.diagnose_eval import (
+    FILE,
+    GROUPS,
+    cases_in,
+    diagnose_case,
+    evaluate,
+    find_case,
+    heldout,
+    score,
+)
 from evals.generate_eval import MODEL, RECORDINGS, RESULTS, ROOT
 from evals.recorded import RecordedClient
-from nodeproof.demo.cases import case_ids, policy
+from nodeproof.demo.cases import policy
 from nodeproof.demo.runner import differences, run_case
 from nodeproof.demo.tour import tour
 from nodeproof.llm.base import ModelReply
 
 
-@pytest.mark.parametrize("name", ["tuned_on", "held_out"])
-def test_published_accuracy_can_be_reproduced(name: str) -> None:
-    published = json.loads((RESULTS / FILE).read_text(encoding="utf-8"))[name]
-    cases = case_ids() if name == "tuned_on" else [*heldout()]
-    assert score(evaluate(cases, live=False, workers=3)) == published
+@pytest.mark.parametrize("group", GROUPS)
+@pytest.mark.parametrize("path", sorted(RESULTS.glob("diagnose-*.json")), ids=lambda p: p.stem)
+def test_published_accuracy_can_be_reproduced(path: Path, group: str) -> None:
+    published = json.loads(path.read_text(encoding="utf-8"))[group]
+    model = published["model"]
+    done = evaluate(cases_in(group), live=False, workers=3, model=model)
+    assert score(done, model) == published
     assert published["errors"] == 0
 
 

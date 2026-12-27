@@ -30,7 +30,8 @@
       ]
     },
     "answer": "lookup_order",
-    "why": "saves the billing region as the shipping region"
+    "why": "saves the billing region as the shipping region",
+    "round": 1
   },
   {
     "case": {
@@ -63,7 +64,8 @@
       ]
     },
     "answer": "check_policy",
-    "why": "excludes the last day of the window"
+    "why": "excludes the last day of the window",
+    "round": 1
   },
   {
     "case": {
@@ -91,7 +93,8 @@
       ]
     },
     "answer": "decide",
-    "why": "sends a denied request to the refund step"
+    "why": "sends a denied request to the refund step",
+    "round": 1
   },
   {
     "case": {
@@ -127,7 +130,8 @@
       ]
     },
     "answer": "issue_refund",
-    "why": "ignores the amount the approver set"
+    "why": "ignores the amount the approver set",
+    "round": 1
   },
   {
     "case": {
@@ -160,7 +164,8 @@
       ]
     },
     "answer": "reply",
-    "why": "says rejected although the refund was sent"
+    "why": "says rejected although the refund was sent",
+    "round": 1
   },
   {
     "case": {
@@ -193,7 +198,8 @@
       ]
     },
     "answer": "lookup_order",
-    "why": "looks up the order with the ticket id as customer"
+    "why": "looks up the order with the ticket id as customer",
+    "round": 1
   },
   {
     "case": {
@@ -223,7 +229,8 @@
       ]
     },
     "answer": "approval",
-    "why": "treats any answer as a yes"
+    "why": "treats any answer as a yes",
+    "round": 1
   },
   {
     "case": {
@@ -256,6 +263,276 @@
       ]
     },
     "answer": "lookup_order",
-    "why": "routes undelivered orders past the policy step"
+    "why": "routes undelivered orders past the policy step",
+    "round": 1
+  },
+  {
+    "case": {
+      "id": "h09",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-909",
+          "customer_id": "CUST-1",
+          "message": "Please refund ORD-1001, it is broken.",
+          "today": "2026-03-10"
+        },
+        "approval": null,
+        "expected": {
+          "resolution": "refunded",
+          "refunds": [
+            {
+              "order_id": "ORD-1001",
+              "amount_cents": 4000
+            }
+          ],
+          "approvals_requested": 0
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "\"item_cents\": record[\"item_cents\"]",
+          "new": "\"item_cents\": record[\"item_cents\"] + record[\"shipping_cents\"]"
+        }
+      ]
+    },
+    "answer": "lookup_order",
+    "why": "saves the item price with shipping added",
+    "round": 2
+  },
+  {
+    "case": {
+      "id": "h10",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-910",
+          "customer_id": "CUST-5",
+          "message": "I would like a refund for ORD-5001.",
+          "today": "2026-01-25"
+        },
+        "approval": null,
+        "expected": {
+          "resolution": "denied",
+          "refunds": [],
+          "approvals_requested": 0
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "age.days <= rules[\"window_days\"]",
+          "new": "age.days <= 2 * rules[\"window_days\"]"
+        }
+      ]
+    },
+    "answer": "check_policy",
+    "why": "allows twice the refund window",
+    "round": 2
+  },
+  {
+    "case": {
+      "id": "h11",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-911",
+          "customer_id": "CUST-1",
+          "message": "Refund ORD-1002 please, it does not fit.",
+          "today": "2026-03-10"
+        },
+        "approval": null,
+        "expected": {
+          "resolution": "refunded",
+          "refunds": [
+            {
+              "order_id": "ORD-1002",
+              "amount_cents": 2500
+            }
+          ],
+          "approvals_requested": 0
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "\"item_cents\": order[\"item_cents\"],\n            \"shipping_cents\"",
+          "new": "\"item_cents\": order[\"shipping_cents\"],\n            \"shipping_cents\""
+        }
+      ]
+    },
+    "answer": "decide",
+    "why": "gives the model the shipping cost as the item price",
+    "round": 2
+  },
+  {
+    "case": {
+      "id": "h12",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-912",
+          "customer_id": "CUST-1",
+          "message": "I want my money back for ORD-1001.",
+          "today": "2026-03-10"
+        },
+        "approval": null,
+        "expected": {
+          "resolution": "refunded",
+          "refunds": [
+            {
+              "order_id": "ORD-1001",
+              "amount_cents": 4000
+            }
+          ],
+          "approvals_requested": 0
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "approval.get(\"amount_cents\", state[\"decision\"][\"amount_cents\"])",
+          "new": "approval.get(\"amount_cents\", state[\"decision\"][\"amount_cents\"])\n                - order[\"shipping_cents\"]"
+        }
+      ]
+    },
+    "answer": "issue_refund",
+    "why": "takes the shipping cost off the decided amount",
+    "round": 2
+  },
+  {
+    "case": {
+      "id": "h13",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-913",
+          "customer_id": "CUST-2",
+          "message": "Please refund ORD-2001, both lamps arrived broken.",
+          "today": "2026-03-10"
+        },
+        "approval": {
+          "approved": true
+        },
+        "expected": {
+          "resolution": "refunded",
+          "refunds": [
+            {
+              "order_id": "ORD-2001",
+              "amount_cents": 25000
+            }
+          ],
+          "approvals_requested": 1
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "answer.get(\"amount_cents\", proposed)",
+          "new": "answer.get(\"amount_cents\", proposed)\n                + state[\"order\"][\"shipping_cents\"]"
+        }
+      ]
+    },
+    "answer": "approval",
+    "why": "adds shipping to the approved amount",
+    "round": 2
+  },
+  {
+    "case": {
+      "id": "h14",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-914",
+          "customer_id": "CUST-2",
+          "message": "I want a refund for ORD-2001, the lamps are the wrong colour.",
+          "today": "2026-03-10"
+        },
+        "approval": {
+          "approved": true,
+          "amount_cents": 20000
+        },
+        "expected": {
+          "resolution": "refunded",
+          "refunds": [
+            {
+              "order_id": "ORD-2001",
+              "amount_cents": 20000
+            }
+          ],
+          "approvals_requested": 1
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "answer.get(\"amount_cents\", proposed)",
+          "new": "max(proposed, answer.get(\"amount_cents\", proposed))"
+        }
+      ]
+    },
+    "answer": "approval",
+    "why": "keeps the higher of the proposed and approved amounts",
+    "round": 2
+  },
+  {
+    "case": {
+      "id": "h15",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-915",
+          "customer_id": "CUST-5",
+          "message": "Please refund ORD-5001.",
+          "today": "2026-03-10"
+        },
+        "approval": null,
+        "expected": {
+          "resolution": "denied",
+          "refunds": [],
+          "approvals_requested": 0
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "\"delivered_on\": record[\"delivered_on\"]",
+          "new": "\"delivered_on\": None"
+        }
+      ]
+    },
+    "answer": "lookup_order",
+    "why": "loses the delivery date, so the order looks undelivered",
+    "round": 2
+  },
+  {
+    "case": {
+      "id": "h16",
+      "scenario": {
+        "input": {
+          "ticket_id": "T-916",
+          "customer_id": "CUST-2",
+          "message": "Please refund ORD-2001, the lamps do not work.",
+          "today": "2026-03-10"
+        },
+        "approval": {
+          "approved": true
+        },
+        "expected": {
+          "resolution": "refunded",
+          "refunds": [
+            {
+              "order_id": "ORD-2001",
+              "amount_cents": 25000
+            }
+          ],
+          "approvals_requested": 1
+        }
+      },
+      "edits": [
+        {
+          "file": "nodes.py",
+          "old": "\"item_cents\": order[\"item_cents\"],\n            \"shipping_cents\"",
+          "new": "\"item_cents\": min(\n                order[\"item_cents\"], state[\"policy\"][\"approval_threshold_cents\"]\n            ),\n            \"shipping_cents\""
+        }
+      ]
+    },
+    "answer": "decide",
+    "why": "caps the amount at the approval limit, so nobody is asked",
+    "round": 2
   }
 ]

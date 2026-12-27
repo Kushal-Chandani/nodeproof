@@ -52,7 +52,7 @@ class Diagnosis(BaseModel):
     expectation: Expectation
     model: str
     nodes: list[str]
-    """The node at fault. Empty if inconclusive, several if parallel nodes cannot be told apart."""
+    """The node at fault. Empty if inconclusive, several if they cannot be told apart."""
     suspects: list[SuspectResult]
     model_ranking: list[str]
     """What the model answered when simply asked, before any experiment."""
@@ -108,10 +108,11 @@ def diagnose(
             break
         progress(result)
 
-    fixed = [r for r in results if r.status == "fixed"]
-    first = min((r.step for r in fixed), default=None)
-    chosen = [r.node for r in fixed if r.step == first]
-    if first is not None:
+    chosen, reason = choose([r for r in results if r.status == "fixed"], model_ranking)
+    if reason:
+        warnings.append(reason)
+    if chosen:
+        first = min(r.step for r in results if r.node in chosen)
         open_questions = [
             r.node
             for r in results
@@ -119,8 +120,6 @@ def diagnose(
         ]
         if open_questions:
             warnings.append(f"Earlier nodes could not be ruled out: {', '.join(open_questions)}")
-    if len(chosen) > 1:
-        warnings.append("These nodes ran in parallel, and correcting either one fixes the run")
     results.sort(key=lambda r: (_ORDER.index(r.status), r.step if r.status == "fixed" else 0))
     return Diagnosis(
         run_id=lab.trace.run_id,
@@ -135,6 +134,26 @@ def diagnose(
         allowed_tools=sorted(lab.allow_tools),
         live_model=lab.live_models,
     )
+
+
+def choose(fixed: list[SuspectResult], model_ranking: list[str]) -> tuple[list[str], str | None]:
+    """The nodes that may be at fault, among those whose correction worked, and why if several.
+
+    A later node can hide a mistake, which speaks for the earliest. But an earlier node can also
+    make up for a mistake that comes after it. The model's first answer, given before it saw any
+    correction, is a second opinion. Where the two disagree, neither is reliable enough to decide.
+    """
+    first = min((r.step for r in fixed), default=None)
+    earliest = [r.node for r in fixed if r.step == first]
+    favourite = next((r.node for r in fixed if r.node in model_ranking[:1]), None)
+    if favourite is not None and favourite not in earliest:
+        return [favourite, *earliest], (
+            f"Correcting any of these fixes the run. The model suspected {favourite} first, but "
+            f"{' and '.join(earliest)} ran earlier. Compare the corrections, and choose with --node"
+        )
+    if len(earliest) > 1:
+        return earliest, "These nodes ran in parallel, and correcting either one fixes the run"
+    return earliest, None
 
 
 def _test(

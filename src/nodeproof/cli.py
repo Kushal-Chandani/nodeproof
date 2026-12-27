@@ -322,7 +322,8 @@ def _diagnosed_node(diagnosis: Diagnosis | None) -> str:
     if diagnosis is None:
         raise NodeproofError("Name the node with --node, or run `nodeproof diagnose` first")
     if len(diagnosis.nodes) != 1:
-        raise NodeproofError("The diagnosis did not settle on one node. Name it with --node")
+        found = f": {' or '.join(diagnosis.nodes)}" if diagnosis.nodes else ""
+        raise NodeproofError(f"The diagnosis did not settle on one node{found}. Use --node NAME")
     return diagnosis.nodes[0]
 
 
@@ -418,8 +419,8 @@ def diagnose(
         typer.echo("Inconclusive: no single correction reliably fixed the run")
         raise typer.Exit(1)
     typer.echo(f"Node at fault: {' or '.join(result.nodes)}")
-    if len(result.nodes) == 1:
-        typer.echo(f"Next: nodeproof generate {run_id}")
+    choice = " --node NAME" if len(result.nodes) > 1 else ""
+    typer.echo(f"Next: nodeproof generate {run_id}{choice}")
 
 
 def _read_json(path: Path) -> Any:

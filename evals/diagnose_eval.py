@@ -2,6 +2,8 @@
 
 uv run python -m evals.diagnose_eval           # recompute from saved replies, offline
 uv run python -m evals.diagnose_eval --live    # ask OpenAI for replies that are not saved yet
+
+Add --model to measure another model.
 """
 
 from __future__ import annotations
@@ -41,6 +43,18 @@ from nodeproof.llm.openai import OpenAIClient
 
 REPEATS = 2
 FILE = f"diagnose-{MODEL}.json"
+GROUPS = ("tuned_on", "held_out", "held_out_2")
+
+
+def group_of(case_id: str) -> str:
+    """Bugs in round 2 were written to test the rule for choosing between corrections."""
+    if case_id in case_ids():
+        return "tuned_on"
+    return "held_out" if heldout()[case_id]["round"] == 1 else "held_out_2"
+
+
+def cases_in(group: str) -> list[str]:
+    return [c for c in [*case_ids(), *heldout()] if group_of(c) == group]
 
 
 def heldout() -> dict[str, dict[str, Any]]:
@@ -113,9 +127,11 @@ class Job:
     with_description: bool
 
 
-def run_job(job: Job, live: bool, part: Path) -> tuple[Job, Diagnosis | str, RecordedClient]:
-    model = OpenAIClient(openai_api_key(ROOT), MODEL, budget=CallBudget(40)) if live else None
-    client = RecordedClient(part, MODEL, model)
+def run_job(
+    job: Job, live: bool, part: Path, name: str
+) -> tuple[Job, Diagnosis | str, RecordedClient]:
+    model = OpenAIClient(openai_api_key(ROOT), name, budget=CallBudget(40)) if live else None
+    client = RecordedClient(part, name, model)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         try:
             result: Diagnosis | str = diagnose_case(
@@ -135,19 +151,21 @@ def evaluate(
     *,
     live: bool,
     workers: int,
+    model: str = MODEL,
     progress: Callable[[str], None] = lambda text: None,
 ) -> list[tuple[Job, Diagnosis | str]]:
     """Every job runs in its own process, because replay patches the whole process."""
-    client = RecordedClient(RECORDINGS / FILE, MODEL)
+    recording = RECORDINGS / f"diagnose-{model}.json"
+    client = RecordedClient(recording, model)
     jobs = [Job(c, r, True) for r in range(REPEATS) for c in cases]
     done = []
     with tempfile.TemporaryDirectory() as folder, ProcessPoolExecutor(workers) as pool:
         futures = []
         for index, job in enumerate(jobs):
             part = Path(folder) / f"{index}.json"
-            if (RECORDINGS / FILE).is_file():
-                part.write_bytes((RECORDINGS / FILE).read_bytes())
-            futures.append(pool.submit(run_job, job, live, part))
+            if recording.is_file():
+                part.write_bytes(recording.read_bytes())
+            futures.append(pool.submit(run_job, job, live, part, model))
         for future in as_completed(futures):
             job, result, used = future.result()
             if live:
@@ -161,7 +179,7 @@ def evaluate(
     return sorted(done, key=lambda d: (d[0].case, d[0].repeat))
 
 
-def score(done: list[tuple[Job, Diagnosis | str]]) -> dict[str, Any]:
+def score(done: list[tuple[Job, Diagnosis | str]], model: str = MODEL) -> dict[str, Any]:
     answers = right_answers()
     rows = []
     for job, result in done:
@@ -191,7 +209,7 @@ def score(done: list[tuple[Job, Diagnosis | str]]) -> dict[str, Any]:
         return sum(bool(r[name]) for r in good)
 
     return {
-        "model": MODEL,
+        "model": model,
         "cases": len({r["case"] for r in rows}),
         "repeats": REPEATS,
         "diagnoses": len(rows),
@@ -200,7 +218,10 @@ def score(done: list[tuple[Job, Diagnosis | str]]) -> dict[str, Any]:
             "top1": count("top1"),
             "top3": count("top3"),
             "inconclusive": sum(not r["nodeproof"] for r in good),
-            "wrong": sum(bool(r["nodeproof"]) and not r["top1"] for r in good),
+            "named_several": sum(len(r["nodeproof"]) > 1 for r in good),
+            "wrong": sum(
+                bool(r["nodeproof"]) and r["right_answer"] not in r["nodeproof"] for r in good
+            ),
         },
         "asking_directly": {"top1": count("baseline_top1"), "top3": count("baseline_top3")},
         "rows": rows,
@@ -211,7 +232,8 @@ def print_report(result: dict[str, Any]) -> None:
     n, ours, baseline = result["diagnoses"], result["nodeproof"], result["asking_directly"]
     print(f"{result['model']}: {result['cases']} cases, {result['repeats']} times each")
     print(f"  nodeproof      top-1 {ours['top1']}/{n}   top-3 {ours['top3']}/{n}")
-    print(f"                 wrong {ours['wrong']}, inconclusive {ours['inconclusive']}")
+    print(f"                 wrong {ours['wrong']}, inconclusive {ours['inconclusive']}", end="")
+    print(f", several nodes named {ours['named_several']}")
     print(f"  asking directly top-1 {baseline['top1']}/{n}   top-3 {baseline['top3']}/{n}")
     for row in result["rows"]:
         if "error" in row:
@@ -228,26 +250,31 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--live", action="store_true")
     parser.add_argument("--save", action="store_true", help="write the results file")
+    parser.add_argument("--model", default=MODEL)
     parser.add_argument("--workers", type=int, default=4)
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
     cases = [*case_ids(), *heldout()]
     if args.live:
         done = evaluate(
-            cases, live=True, workers=args.workers, progress=lambda t: print(t, flush=True)
+            cases,
+            live=True,
+            workers=args.workers,
+            model=args.model,
+            progress=lambda t: print(t, flush=True),
         )
     else:
-        done = evaluate(cases, live=False, workers=args.workers)
+        done = evaluate(cases, live=False, workers=args.workers, model=args.model)
     results = {
-        "tuned_on": score([d for d in done if d[0].case in case_ids()]),
-        "held_out": score([d for d in done if d[0].case not in case_ids()]),
+        group: score([d for d in done if group_of(d[0].case) == group], args.model)
+        for group in GROUPS
     }
     for name, result in results.items():
         print(f"\n{name.replace('_', ' ').capitalize()}:")
         print_report(result)
     if (args.live or args.save) and not any(r["errors"] for r in results.values()):
         text = json.dumps(results, indent=2) + "\n"
-        (RESULTS / FILE).write_text(text, encoding="utf-8", newline="\n")
+        (RESULTS / f"diagnose-{args.model}.json").write_text(text, encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

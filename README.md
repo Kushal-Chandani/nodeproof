@@ -186,7 +186,7 @@ uv run nodeproof generate 20261225-101500-3fa9c1 --node advise
 
 Without `--node`, the test is for the node that the diagnosis named. In this example the two nodes
 disagree about the name of a field, so changing either one fixes the run, and the diagnosis may
-name `look_up`. Here we decide that `advise` should be the one to change.
+name both. Here we decide that `advise` should be the one to change.
 
 You see what the test will check, and nothing is saved until you agree. To choose the checks
 yourself, use `--expect`. The result is an ordinary pytest file in `tests/nodeproof/` with a JSON
@@ -301,8 +301,10 @@ flowchart LR
   have done, or that it did its job. nodeproof then continues the run from the checkpoint before
   the node, with the correction and without. If the run also comes out right without it, the
   experiment proves nothing and is reported as inconclusive. When a real model is involved, each
-  side runs three times. A later node can hide a mistake, so the earliest node whose correction
-  works every time is chosen, and all that worked are listed.
+  side runs three times. If several corrections work every time, there are two clues to the right
+  one. A later node can hide a mistake, so the earliest is likely. The model's own first answer,
+  given before any experiment, is a second opinion. If they agree, that node is named. If not,
+  both are, and you choose with `generate --node`.
 - **A generated test** runs one real node from its saved state. Calls are answered from the
   fixture. Text from a trace only ever enters the test as an escaped literal, never as code.
 - **The judge** must quote the trace exactly. If any quote is not in the trace, its verdict is
@@ -321,38 +323,53 @@ this one.
 Each bug was diagnosed twice. The baseline is the same model's own first answer, given the same
 trace, description, and expected outcome, but no experiments.
 
-| | nodeproof | Just asking the model |
+| `gpt-6-luna`, the default | nodeproof | Just asking the model |
 |---|---|---|
 | **Ten demo bugs, used to improve the method** | | |
 | Right node named | 16 of 20 | 20 of 20 |
-| Wrong node named | 2 of 20 | 0 of 20 |
+| Two nodes named, one of them right | 2 of 20 | - |
+| Only a wrong node named | 0 of 20 | 0 of 20 |
 | Inconclusive | 2 of 20 | 0 of 20 |
-| Right node in the top three | 20 of 20 | 20 of 20 |
-| **Eight held-out bugs** | | |
-| Right node named | 14 of 16 | 15 of 16 |
-| Wrong node named | 0 of 16 | 1 of 16 |
-| Inconclusive | 2 of 16 | 0 of 16 |
-| Right node in the top three | 16 of 16 | 15 of 16 |
+| **Sixteen held-out bugs** | | |
+| Right node named | 30 of 32 | 31 of 32 |
+| Only a wrong node named | 0 of 32 | 1 of 32 |
+| Inconclusive | 2 of 32 | 0 of 32 |
 
-- **On these bugs, just asking this model was more accurate.** It named the right node 35 of 36
-  times, and nodeproof 30 of 36. What the experiments add is evidence: a correction that was
-  run, with a control, and that can be turned into a test.
-- **Where nodeproof was wrong:** a manager approved a smaller refund, and the agent paid the full
-  amount (both times). The model also "corrected" an earlier node by guessing the same amount for
-  another reason. That fixed the run too, and nodeproof picks the earliest correction that works.
-- **Where it could not tell:** a crash on an undelivered order, and a wrong status in the final
-  reply (both times each). The model blamed the right node when it was asked for a correction, but
-  the correction did not fix the run.
-- **What the model missed on its own:** the wrong status in the final reply, once.
-- An earlier measurement with `gemini-3.5-flash-lite` came out differently: nodeproof named the
-  right node 29 of 36 times and never a wrong one, and asking that model directly was right 27 of
-  36 times. The [old results](https://github.com/Kushal-Chandani/nodeproof/tree/a511a77/evals/results)
-  are in the git history. How much the experiments help depends on the model.
-- The method was improved using the ten demo bugs. The held-out bugs were written after the
-  prompts were final.
+The same bugs with a weaker model:
+
+| `gpt-5.4-nano` | nodeproof | Just asking the model |
+|---|---|---|
+| **Ten demo bugs** | | |
+| Right node named | 14 of 20 | 15 of 20 |
+| Only a wrong node named | 0 of 20 | 5 of 20 |
+| Inconclusive | 6 of 20 | 0 of 20 |
+| **Sixteen held-out bugs** | | |
+| Right node named | 19 of 32 | 17 of 32 |
+| Two nodes named, one of them right | 1 of 32 | - |
+| Only a wrong node named | 0 of 32 | 15 of 32 |
+| Inconclusive | 12 of 32 | 0 of 32 |
+
+- **The experiments do not find the right node more often than just asking a good model.** What
+  they change is the misses. nodeproof says that it cannot tell, or names two nodes, where the
+  model alone names a wrong one. That matters more with a weaker model.
+- **What the default model missed:** nodeproof could not settle a crash on an undelivered order,
+  or a wrong status in the final reply (both times each), because the suggested corrections did
+  not fix the run. The model alone got the wrong status wrong once.
+- **Naming two nodes came from these results.** nodeproof used to name the earliest node whose
+  correction worked. That was wrong twice with `gpt-6-luna`: a manager approved a smaller refund,
+  and correcting an earlier node to the same amount also fixed the run. Trusting the model's first
+  answer instead was wrong once with `gpt-5.4-nano`, on a held-out bug. So "only a wrong node: 0"
+  describes these 104 diagnoses, and is not a promise. The rule was chosen after seeing them.
+- Eight of the held-out bugs were written after the prompts were final, and eight more to test how
+  nodeproof chooses between corrections. No prompt was changed because of any of them.
+- An earlier measurement with `gemini-3.5-flash-lite`, on the first 18 bugs, named the right node
+  29 of 36 times and never a wrong one. Asking that model directly was right 27 of 36 times. The
+  [old results](https://github.com/Kushal-Chandani/nodeproof/tree/a511a77/evals/results) are in
+  the git history.
 
 ```bash
 uv run python -m evals.diagnose_eval
+uv run python -m evals.diagnose_eval --model gpt-5.4-nano
 ```
 
 ### Which bugs can it write a test for?
@@ -417,7 +434,7 @@ uv run python -m evals.judge_eval --reasons
 - Nodes that use the current time or random values may not replay. Capture tells you.
 - A subgraph is recorded and corrected as a single node. Parallel nodes are corrected one at a
   time.
-- A correction can fix the run for the wrong reason, and then an earlier node is blamed. Read the
+- A correction can fix the run for the wrong reason, so a wrong node can still be named. Read the
   correction before you trust the verdict.
 - Diagnosis finds a single node. If two nodes must both be fixed, it is inconclusive.
 - If a node runs several times, only its last run is corrected and tested.

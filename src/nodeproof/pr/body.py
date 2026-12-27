@@ -69,6 +69,11 @@ def body(package: Package) -> str:
             f"{code(e.node)}. It was found by experiment: the run was continued from just before "
             "each suspect, once with a corrected result and once without."
         )
+    elif any(s.node == e.node and s.status == "fixed" for s in e.suspects):
+        lines.append(
+            f"{code(e.node)}. A person chose it. Correcting it fixed the run, but the experiments "
+            "alone did not settle on this node."
+        )
     else:
         lines.append(f"{code(e.node)}. A person named it. No experiment confirmed it.")
     if e.suspects:

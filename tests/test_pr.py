@@ -21,7 +21,7 @@ from nodeproof.errors import NodeproofError
 from nodeproof.generate.render import SavedTest, printable
 from nodeproof.pr import github
 from nodeproof.pr.body import body, cell, code, title
-from nodeproof.pr.evidence import collect
+from nodeproof.pr.evidence import SuspectEvidence, collect
 from nodeproof.signals.judge import wrap
 from tests.helpers import forget
 
@@ -197,6 +197,16 @@ def fake_gh(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
 
     monkeypatch.setattr(github, "run", run)
     return calls
+
+
+def test_a_node_chosen_between_several_is_not_called_unconfirmed(project: Path) -> None:
+    verify(project)
+    package = collect(RunStore(project), run_id(project), project, test_path(project).parent)
+    worked = SuspectEvidence(node=package.evidence.node, status="fixed")
+    package.evidence.suspects = [worked, SuspectEvidence(node="other", status="fixed")]
+    text = body(package)
+    assert "A person chose it. Correcting it fixed the run" in text
+    assert "No experiment confirmed it" not in text
 
 
 def test_creating_the_pull_request(project: Path, fake_gh: list[dict[str, Any]]) -> None:
