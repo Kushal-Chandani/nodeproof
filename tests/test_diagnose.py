@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import operator
 import sys
+import threading
 from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Any, TypedDict
@@ -240,6 +241,36 @@ def test_parallel_nodes_that_both_fix_it_are_a_tie(tmp_path: Path) -> None:
     result, _ = run_diagnosis(tmp_path, parallel, want, ["left", "right"], answers)
     assert sorted(result.nodes) == ["left", "right"]
     assert any("parallel" in w for w in result.warnings)
+
+
+def test_a_crash_is_blamed_on_the_node_that_crashed_not_on_its_neighbour(tmp_path: Path) -> None:
+    neighbour_started = threading.Event()
+
+    def left(state: Both) -> Both:
+        if state["total"] < 0:
+            neighbour_started.wait(5)
+            raise ValueError("negative")
+        return {"left": 1}
+
+    def right(state: Both) -> Both:
+        neighbour_started.set()
+        return {"right": 1}
+
+    def factory() -> Any:
+        graph = StateGraph(Both)
+        graph.add_node("begin", lambda s: {"total": 5})
+        graph.add_node("left", left)
+        graph.add_node("right", right)
+        graph.add_edge(START, "begin")
+        graph.add_edge("begin", "left")
+        graph.add_edge("begin", "right")
+        return graph
+
+    want = {"kind": "state_value", "path": ["total"], "equals": 3}
+    answers = {"begin": [fix(total=-1), fix(total=3)]}
+    result, model = run_diagnosis(tmp_path, factory, want, ["begin"], answers)
+    assert result.nodes == ["begin"]
+    assert "ValueError: negative in 'left'" in model.prompts[2]
 
 
 def with_subgraph() -> Any:

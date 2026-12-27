@@ -69,7 +69,7 @@ class Lab:
                 break
             trial.live_model |= any(c.kind == "model" and c.origin == "live" for c in record.calls)
             if record.error and record.executions:
-                where = record.executions[-1].node
+                where = _crashed_node(record)
                 trial.crash = f"{render_error(record.error)} in {where!r}"
             # A crashed run is never right, even if an early step already wrote the right value.
             result = False if record.error else verdict(self.expectation, record)
@@ -129,3 +129,14 @@ class Lab:
             f"It needs tool {call.name!r}, called in a new way. "
             f"If that is safe to run for real, use --allow-tool {call.name}"
         )
+
+
+def _crashed_node(record: RunRecord) -> str:
+    """Nodes can run in parallel, so the last one to start may not be the one that failed."""
+    error = record.error
+    failed = [
+        e.node
+        for e in record.executions
+        if e.error and error and (e.error.type, e.error.message) == (error.type, error.message)
+    ]
+    return min(failed) if failed else record.executions[-1].node
